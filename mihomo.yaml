@@ -298,6 +298,15 @@ proxy-groups:
       - "⚖Load Balance"
       - "REJECT"
 
+  - name: ⚠R18
+    type: select
+    include-all-proxies: true
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
   - name: 💬Reddit
     type: select
     include-all-proxies: true
@@ -641,6 +650,15 @@ rule-providers:
     proxy: DIRECT
     interval: 86400
 
+  Porn-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.11/site/Porn-Site.mrs"
+    path: ./site/Porn-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
 rules:
   - "DOMAIN-SUFFIX,cdn.jsdelivr.net,DIRECT"
   - "DOMAIN-SUFFIX,jsdelivr.net,DIRECT"
@@ -723,6 +741,7 @@ rules:
   - "RULE-SET,Telegram-Site,✈️Telegram"
   - "RULE-SET,Twitch-Site,📺Twitch"
   - "RULE-SET,Twitter-Site,💬Twitter"
+  - "RULE-SET,Porn-Site,⚠R18"
   - "RULE-SET,Apple-Site,🍎Apple"
   - "RULE-SET,Google-Site,🔍Google"
   - "RULE-SET,Microsoft-Site,💻Microsoft"
