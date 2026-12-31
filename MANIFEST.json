@@ -1,13 +1,13 @@
 {
-  "version": "v0.1.16",
-  "publishedAt": "2026-12-31T12:12:48.485438+00:00",
+  "version": "v0.1.17",
+  "publishedAt": "2026-12-31T12:36:10.006138+00:00",
   "artifacts": {
     "Crypto.mrs": {
       "sha256": "a52af40621553c9edd5c6fb95632cd3ee59274f585cfb0249141fbc22c19f2be",
       "bytes": 1610
     },
     "singbox.ini": {
-      "sha256": "1362c19118eb12daab89565e6e862e868de1d7d59e8ccd4517cdc170507b6d73",
+      "sha256": "8c826cadd00075b451b23373e93941742e5476897ba727867db4f64204c777ca",
       "bytes": 9183
     },
     "PayPal.mrs": {
@@ -15,7 +15,7 @@
       "bytes": 1787
     },
     "mihomo.yaml": {
-      "sha256": "fba180147004b3c778ab7d670373a36df75fdc78f688da34d49009123cef9201",
+      "sha256": "55f2bc9eac784e13e8340f5286a3df5627c79d2b855fbef60978b8a41ca8480f",
       "bytes": 20675
     },
     "PayPal-Phish.txt": {
@@ -23,12 +23,12 @@
       "bytes": 624
     },
     "shadowrocket.ini": {
-      "sha256": "8f11c2b431e56c1740f133a4bdabce2277a741606882468cae4869a3e3a18abf",
+      "sha256": "72ab8bb09a4dec682c09acdd311ffd0e6ee3e5994107c19bb564bfcbd3ef17a0",
       "bytes": 9114
     },
     "mihomo-chain.yaml": {
-      "sha256": "dbcdeff3972488d52f8b48c6446ba71a98d3e676173c1af93a19370d91f0ffc7",
-      "bytes": 26334
+      "sha256": "422779c7871873f5509d7c2b58bdf6a2216582f37162b7f29b433515a1ddd4f4",
+      "bytes": 26442
     },
     "list/Crypto.list": {
       "sha256": "79dafe4c504ae98dc71fe9e07d93bf696b89612bc09e03c0edaca6c0a9f58354",
