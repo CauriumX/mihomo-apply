@@ -1,6 +1,6 @@
 {
-  "version": "v0.1.13",
-  "publishedAt": "2026-12-31T06:40:46.858582+00:00",
+  "version": "v0.1.14",
+  "publishedAt": "2026-12-31T11:58:28.643528+00:00",
   "artifacts": {
     "Crypto.mrs": {
       "sha256": "a52af40621553c9edd5c6fb95632cd3ee59274f585cfb0249141fbc22c19f2be",
@@ -139,11 +139,11 @@
       "bytes": 524
     },
     "mihomo.yaml": {
-      "sha256": "4224ba624c776a6fce232ce292203b85399c583ec04bc94c4d741c7c9363e83c",
+      "sha256": "68f4f5676b3f00ec4ec96637a377b304130bdce16b04680605db8cb07a29553e",
       "bytes": 20675
     },
     "shadowrocket.ini": {
-      "sha256": "c1390da05ac7c1596e56cf7e0f71480ffee3b8132e95fc7b22918fbb52c9ebee",
+      "sha256": "ec2f114040b1f363ec28be619ad2b6d747f5097a60e9571d7746034b065e6ccf",
       "bytes": 9114
     },
     "singbox/Crypto.srs": {
@@ -259,7 +259,7 @@
       "bytes": 273
     },
     "singbox.ini": {
-      "sha256": "c46b38c1d6e344af6b42f67dbbeb62ca64a99da6c98db35fbcb3a90f2f16ad8a",
+      "sha256": "1b3107232519443c0ce4ea5c67dd0982030f65e1f5258a4e8c7e4391e3788c6f",
       "bytes": 9183
     },
     "site/AD-Site.mrs": {
@@ -353,6 +353,10 @@
     "site/Twitter-Site.mrs": {
       "sha256": "89eb4241e46ca1b0d8848209a311d1ca89d176de5c3eca0868e03918a86070e4",
       "bytes": 284
+    },
+    "mihomo-chain.yaml": {
+      "sha256": "d10df8a1a2e246bb716a2c60673d407894639d1eae609b1c2498e24f71949bf5",
+      "bytes": 26449
     }
   }
 }
