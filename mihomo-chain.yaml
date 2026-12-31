@@ -1,0 +1,879 @@
+# ============================================================================
+# mihomo-chain.yaml — 家宽落地专用模板（DSotM 链式变体）
+#
+# 基底：mihomo-apply@v0.1.13 的 mihomo.yaml（分流规则、DNS、规则集完全一致）
+# 差异：全量流量走「线路机(自动优选) → 家宽落地」链式代理：
+#   1. 新增 x-misub-chain-proxy 声明 —— MiSub 据此为每个节点生成
+#      dialer-proxy: 🚇 线路前置 的落地副本（仅 Mihomo/Meta 内核生效）
+#   2. 新增 🚀 前置优选（url-test 自动选最快线路机）/ 🚇 线路前置（前置总控）
+#   3. 新增 🏠 家宽落地（用户唯一出口入口，收录家宽节点的链式副本）
+#   4. 所有策略组移除 include-all-proxies：用户看不到裸节点，
+#      一切出口经 🏠 家宽落地 → 线路前置 → 家宽
+#
+# ⚠️ 仅 Mihomo / Clash Meta 内核可用（dialer-proxy 为 Meta 专属）。
+#    非 Meta 客户端请勿使用本订阅组。
+# ⚠️ 本文件为手工维护的变体（mihomo.yaml 是自动生成的，勿混淆）。
+#    节点名必须与 MiSub 订阅组路由的渲染名一致（存储名，含国旗）；
+#    节点增删后需同步更新 🚀 前置优选 / 🚇 线路前置 / 🏠 家宽落地 三个组。
+# ============================================================================
+
+port: 7890
+socks-port: 7891
+mixed-port: 7892
+allow-lan: false
+bind-address: "*"
+mode: rule
+log-level: error
+ipv6: false
+find-process-mode: strict
+external-controller: 127.0.0.1:9090
+profile:
+  store-selected: true
+  store-fake-ip: true
+unified-delay: true
+tcp-concurrent: true
+global-ua: clash.meta
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: true
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - 'Mijia Cloud'
+    - '+.msftconnecttest.com'
+    - '+.msftncsi.com'
+    - '+.xboxservices.com'
+    - '+.xboxlive.com'
+    - '+.gamepass.com'
+
+ntp:
+  enable: true
+  write-to-system: false
+  server: ntp.aliyun.com
+  port: 123
+  interval: 30
+
+dns:
+  enable: true
+  prefer-h3: false
+  listen: 0.0.0.0:5350
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: "198.18.0.1/16"
+  fake-ip-filter-mode: rule
+  fake-ip-filter:
+    - "DOMAIN-SUFFIX,lan,real-ip"
+    - "DOMAIN-SUFFIX,local,real-ip"
+    - "DOMAIN,localhost.ptlogin2.qq.com,real-ip"
+    - "DOMAIN-SUFFIX,msftconnecttest.com,real-ip"
+    - "DOMAIN-SUFFIX,msftncsi.com,real-ip"
+    - "DOMAIN-SUFFIX,xboxservices.com,real-ip"
+    - "DOMAIN-SUFFIX,xboxlive.com,real-ip"
+    - "DOMAIN-SUFFIX,gamepass.com,real-ip"
+    - "DOMAIN,alt1-mtalk.google.com,real-ip"
+    - "DOMAIN,alt2-mtalk.google.com,real-ip"
+    - "DOMAIN,alt3-mtalk.google.com,real-ip"
+    - "DOMAIN,alt4-mtalk.google.com,real-ip"
+    - "DOMAIN,alt5-mtalk.google.com,real-ip"
+    - "DOMAIN,alt6-mtalk.google.com,real-ip"
+    - "DOMAIN,alt7-mtalk.google.com,real-ip"
+    - "DOMAIN,alt8-mtalk.google.com,real-ip"
+    - "DOMAIN,mtalk.google.com,real-ip"
+    - "DOMAIN,local.adguard.org,real-ip"
+    - "DOMAIN,injections.adguard.org,real-ip"
+    - "DOMAIN-SUFFIX,8uri.cn,real-ip"
+    - "DOMAIN-SUFFIX,kanimg.com,real-ip"
+    - "DOMAIN-SUFFIX,sandai.net,real-ip"
+    - "DOMAIN-SUFFIX,thunderurl.com,real-ip"
+    - "DOMAIN-SUFFIX,xunlei.com,real-ip"
+    - "DOMAIN-SUFFIX,00cdn.com,real-ip"
+    - "DOMAIN-SUFFIX,88cdn.com,real-ip"
+    - "DOMAIN-SUFFIX,p2cdn.com,real-ip"
+    - "DOMAIN-SUFFIX,thundercdn.com,real-ip"
+    - "MATCH,fake-ip"
+  use-hosts: true
+  default-nameserver:
+    - "114.114.114.114#DIRECT"
+    - "223.5.5.5#DIRECT"
+    - "119.29.29.29#DIRECT"
+    - "180.76.76.76#DIRECT"
+  proxy-server-nameserver:
+    - "https://dns.alidns.com/dns-query#DIRECT"
+    - "https://doh.pub/dns-query#DIRECT"
+    - "https://doh.onedns.net/dns-query#DIRECT"
+  nameserver:
+    - "https://cloudflare-dns.com/dns-query#🌏️Main Proxy&disable-ipv6=true"
+  direct-nameserver:
+    - "https://dns.alidns.com/dns-query#DIRECT&disable-ipv6=true"
+  direct-nameserver-follow-policy: true
+  nameserver-policy:
+    "ntp.aliyun.com": "https://dns.alidns.com/dns-query#DIRECT&disable-ipv6=true"
+    "+.lan": "https://dns.alidns.com/dns-query#DIRECT&disable-ipv6=true"
+    "+.local": "https://dns.alidns.com/dns-query#DIRECT&disable-ipv6=true"
+    "localhost.ptlogin2.qq.com": "https://dns.alidns.com/dns-query#DIRECT&disable-ipv6=true"
+    "+.msftconnecttest.com": "https://doh.pub/dns-query#🌏️Main Proxy&disable-ipv6=true"
+    "+.msftncsi.com": "https://doh.pub/dns-query#🌏️Main Proxy&disable-ipv6=true"
+    "+.xboxservices.com": "https://doh.pub/dns-query#💻Microsoft&disable-ipv6=true"
+    "+.xboxlive.com": "https://doh.pub/dns-query#💻Microsoft&disable-ipv6=true"
+    "+.gamepass.com": "https://doh.pub/dns-query#💻Microsoft&disable-ipv6=true"
+    "alt1-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt2-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt3-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt4-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt5-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt6-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt7-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt8-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "local.adguard.org": "system"
+    "injections.adguard.org": "system"
+    "+.8uri.cn": "system"
+    "+.kanimg.com": "system"
+    "+.sandai.net": "system"
+    "+.thunderurl.com": "system"
+    "+.xunlei.com": "system"
+    "+.00cdn.com": "system"
+    "+.88cdn.com": "system"
+    "+.p2cdn.com": "system"
+    "+.thundercdn.com": "system"
+
+tun:
+  enable: true
+  stack: mips
+  auto-route: true
+  auto-detect-interface: true
+  strict-route: true
+  dns-mode: hijack
+  dns-hijack:
+    - any:53
+  device: DsotM-Tunnel
+  mtu: 1500
+  endpoint-independent-nat: true
+  route-exclude-address:
+    - "10.0.0.0/8"
+    - "100.64.0.0/10"
+    - "172.16.0.0/12"
+    - "192.168.0.0/16"
+    - "fc00::/7"
+    - "fe80::/10"
+    - "94.140.14.247/32"
+
+proxies: []
+
+proxy-groups:
+  # ==========================================================================
+  # 链式代理组（本模板核心差异）
+  #
+  # 流量路径：客户端 → 🚇 线路前置（dialer-proxy）→ 家宽节点 → 互联网
+  #
+  #   🚀 前端优选    url-test 全量测速线路机入口，自动选最快
+  #   🚇 线路前端    dialer-proxy 的实际指向：默认走自动优选，
+  #                 也可手动钉死某条线路机（含全部协议入口）
+  #   ⛓ 链式副本容器  MiSub 链式展开的产物容器（全部节点的副本；
+  #                 其中只有家宽的副本有意义，用户不直接引用本组）
+  #   🏠 家宽落地    用户唯一出口：家宽节点的链式副本（不同协议入口，
+  #                 落地 IP 相同）。家宽换 IP/端口只需改 MiSub 节点，
+  #                 本模板无需变动（副本名跟随节点名）。
+  # ==========================================================================
+
+  - name: 🚀 前端优选
+    type: url-test
+    proxies:
+      - "🇺🇸A100-US-DMC-LAX-01"
+      - "🇺🇸A100-US-DMC-LAX-02"
+      - "🇺🇸A100-US-DMC-LAX-03"
+      - "🇺🇸A100-US-DMC-LAX-04"
+      - "🇺🇸A100-US-DMC-LAX-05"
+      - "🇺🇸A100-US-DMC-LAX-06"
+      - "🇺🇸A100-US-DMC-LAX-07"
+      - "🇦🇺H800-AU-AWS-SYD-01"
+      - "🇦🇺H800-AU-AWS-SYD-02"
+      - "🇦🇺H800-AU-AWS-SYD-03"
+      - "🇦🇺H800-AU-AWS-SYD-04"
+      - "🇦🇺H800-AU-AWS-SYD-05"
+      - "🇦🇺H800-AU-AWS-SYD-06"
+      - "🇦🇺H800-AU-AWS-SYD-07"
+      - "🇭🇰J900-HK-ZTN-HKG-01"
+      - "🇭🇰J900-HK-ZTN-HKG-02"
+      - "🇭🇰J900-HK-ZTN-HKG-03"
+      - "🇭🇰J900-HK-ZTN-HKG-04"
+      - "🇭🇰J900-HK-ZTN-HKG-05"
+      - "🇭🇰J900-HK-ZTN-HKG-06"
+      - "🇭🇰J900-HK-ZTN-HKG-07"
+      - "🇺🇸C300-US-OCI-SJC-01"
+      - "🇺🇸C300-US-OCI-SJC-02"
+      - "🇺🇸C300-US-OCI-SJC-03"
+      - "🇺🇸C300-US-OCI-SJC-04"
+      - "🇺🇸C300-US-OCI-SJC-05"
+      - "🇺🇸C300-US-OCI-SJC-06"
+      - "🇺🇸C300-US-OCI-SJC-07"
+      - "🇺🇸B200-US-OCI-SJC-01"
+      - "🇺🇸B200-US-OCI-SJC-02"
+      - "🇺🇸B200-US-OCI-SJC-03"
+      - "🇺🇸B200-US-OCI-SJC-04"
+      - "🇺🇸B200-US-OCI-SJC-05"
+      - "🇺🇸B200-US-OCI-SJC-06"
+      - "🇺🇸B200-US-OCI-SJC-07"
+      - "🇩🇪C300-DE-NCG-NUE-01"
+      - "🇩🇪C300-DE-NCG-NUE-02"
+      - "🇩🇪C300-DE-NCG-NUE-03"
+      - "🇩🇪C300-DE-NCG-NUE-04"
+      - "🇩🇪C300-DE-NCG-NUE-05"
+      - "🇺🇸G700-US-CLO-IAD-01"
+    url: https://cp.cloudflare.com
+    interval: 300
+    lazy: false
+    tolerance: 50
+
+  - name: 🚇 线路前端
+    type: select
+    proxies:
+      - "🚀 前端优选"
+      - "🇺🇸A100-US-DMC-LAX-01"
+      - "🇺🇸A100-US-DMC-LAX-02"
+      - "🇺🇸A100-US-DMC-LAX-03"
+      - "🇺🇸A100-US-DMC-LAX-04"
+      - "🇺🇸A100-US-DMC-LAX-05"
+      - "🇺🇸A100-US-DMC-LAX-06"
+      - "🇺🇸A100-US-DMC-LAX-07"
+      - "🇦🇺H800-AU-AWS-SYD-01"
+      - "🇦🇺H800-AU-AWS-SYD-02"
+      - "🇦🇺H800-AU-AWS-SYD-03"
+      - "🇦🇺H800-AU-AWS-SYD-04"
+      - "🇦🇺H800-AU-AWS-SYD-05"
+      - "🇦🇺H800-AU-AWS-SYD-06"
+      - "🇦🇺H800-AU-AWS-SYD-07"
+      - "🇭🇰J900-HK-ZTN-HKG-01"
+      - "🇭🇰J900-HK-ZTN-HKG-02"
+      - "🇭🇰J900-HK-ZTN-HKG-03"
+      - "🇭🇰J900-HK-ZTN-HKG-04"
+      - "🇭🇰J900-HK-ZTN-HKG-05"
+      - "🇭🇰J900-HK-ZTN-HKG-06"
+      - "🇭🇰J900-HK-ZTN-HKG-07"
+      - "🇺🇸C300-US-OCI-SJC-01"
+      - "🇺🇸C300-US-OCI-SJC-02"
+      - "🇺🇸C300-US-OCI-SJC-03"
+      - "🇺🇸C300-US-OCI-SJC-04"
+      - "🇺🇸C300-US-OCI-SJC-05"
+      - "🇺🇸C300-US-OCI-SJC-06"
+      - "🇺🇸C300-US-OCI-SJC-07"
+      - "🇺🇸B200-US-OCI-SJC-01"
+      - "🇺🇸B200-US-OCI-SJC-02"
+      - "🇺🇸B200-US-OCI-SJC-03"
+      - "🇺🇸B200-US-OCI-SJC-04"
+      - "🇺🇸B200-US-OCI-SJC-05"
+      - "🇺🇸B200-US-OCI-SJC-06"
+      - "🇺🇸B200-US-OCI-SJC-07"
+      - "🇩🇪C300-DE-NCG-NUE-01"
+      - "🇩🇪C300-DE-NCG-NUE-02"
+      - "🇩🇪C300-DE-NCG-NUE-03"
+      - "🇩🇪C300-DE-NCG-NUE-04"
+      - "🇩🇪C300-DE-NCG-NUE-05"
+      - "🇺🇸G700-US-CLO-IAD-01"
+
+  - name: ⛓ 链式副本容器
+    type: select
+    proxies: []
+
+  - name: 🏠 家宽落地
+    type: select
+    proxies:
+      - "⛓ 🇺🇸A100-US-LER-GKY-01"
+      - "⛓ 🇺🇸A100-US-LER-GKY-02"
+      - "⛓ 🇺🇸A100-US-LER-GKY-03"
+      - "⛓ 🇺🇸A100-US-LER-GKY-04"
+      - "⛓ 🇺🇸A100-US-LER-GKY-05"
+      - "⛓ 🇺🇸A100-US-LER-GKY-06"
+      - "⛓ 🇺🇸A100-US-LER-GKY-07"
+      - "⛓ 🇺🇸A100-US-LER-GKY-08"
+
+  # 总出口。proxies[0] 是回落默认值（store-selected 丢失选中时生效）：
+  # 置首 🏠 家宽落地，回落也走链式，不会裸奔直连线路机。
+  - name: 🌏️Main Proxy
+    type: select
+    proxies:
+      - "🏠 家宽落地"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "DIRECT"
+      - "REJECT"
+
+  - name: 🇨🇳China Services
+    type: select
+    proxies:
+      - "DIRECT"
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 🤖AI
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 📖IntlAcademic
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "DIRECT"
+      - "REJECT"
+
+  - name: 💡Adobe
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "DIRECT"
+      - "REJECT"
+
+  - name: 🌸Bahamut
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 📺Bilibili
+    type: select
+    proxies:
+      - "DIRECT"
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 💰Crypto
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 🎙️Discord
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 🎥Disney
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 🪢Meta
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 🎥Netflix
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 💳PayPal
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "DIRECT"
+      - "REJECT"
+
+  - name: 🎨Pixiv
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 🎮PlayStation
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "DIRECT"
+      - "REJECT"
+
+  - name: ⚠R18
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 💬Reddit
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 🎵Spotify
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 🎮Steam
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "DIRECT"
+      - "REJECT"
+
+  - name: ✈️Telegram
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 📺Twitch
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 💬Twitter
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 🍎Apple
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "DIRECT"
+      - "REJECT"
+
+  - name: 🔍Google
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "REJECT"
+
+  - name: 💻Microsoft
+    type: select
+    proxies:
+      - "🌏️Main Proxy"
+      - "♾️Auto Select"
+      - "⚖Load Balance"
+      - "DIRECT"
+      - "REJECT"
+
+  - name: ⚖Load Balance
+    type: load-balance
+    proxies:
+      - "🏠 家宽落地"
+    url: https://cp.cloudflare.com
+    interval: 180
+    lazy: true
+    strategy: consistent-hashing
+
+  - name: ♾️Auto Select
+    type: url-test
+    proxies:
+      - "🏠 家宽落地"
+    url: https://cp.cloudflare.com
+    interval: 180
+    lazy: false
+
+rule-providers:
+  AD-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/AD-Site.mrs"
+    path: ./ruleset/AD-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Adobe-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Adobe-Site.mrs"
+    path: ./ruleset/Adobe-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  AI-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/AI-Site.mrs"
+    path: ./ruleset/AI-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  IntlAcademic-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/IntlAcademic-Site.mrs"
+    path: ./ruleset/IntlAcademic-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Apple-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Apple-Site.mrs"
+    path: ./ruleset/Apple-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Bahamut-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Bahamut-Site.mrs"
+    path: ./ruleset/Bahamut-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Bilibili-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Bilibili-Site.mrs"
+    path: ./ruleset/Bilibili-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  China-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/China-Site.mrs"
+    path: ./ruleset/China-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  China-IP:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/geoip/China-IP.mrs"
+    path: ./ruleset/China-IP.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Crypto:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/Crypto.mrs"
+    path: ./ruleset/Crypto.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Discord-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Discord-Site.mrs"
+    path: ./ruleset/Discord-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Disney-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Disney-Site.mrs"
+    path: ./ruleset/Disney-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Google-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Google-Site.mrs"
+    path: ./ruleset/Google-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Local-IP:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/geoip/Local-IP.mrs"
+    path: ./ruleset/Local-IP.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Meta-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Meta-Site.mrs"
+    path: ./ruleset/Meta-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Microsoft-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Microsoft-Site.mrs"
+    path: ./ruleset/Microsoft-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Netflix-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Netflix-Site.mrs"
+    path: ./ruleset/Netflix-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  PayPal:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/PayPal.mrs"
+    path: ./ruleset/PayPal.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Pixiv-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Pixiv-Site.mrs"
+    path: ./ruleset/Pixiv-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  PlayStation-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/PlayStation-Site.mrs"
+    path: ./ruleset/PlayStation-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Reddit-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Reddit-Site.mrs"
+    path: ./ruleset/Reddit-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Spotify-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Spotify-Site.mrs"
+    path: ./ruleset/Spotify-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Steam-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Steam-Site.mrs"
+    path: ./ruleset/Steam-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Telegram-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Telegram-Site.mrs"
+    path: ./ruleset/Telegram-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Telegram-IP:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/geoip/Telegram-IP.mrs"
+    path: ./ruleset/Telegram-IP.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Twitch-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Twitch-Site.mrs"
+    path: ./ruleset/Twitch-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Twitter-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Twitter-Site.mrs"
+    path: ./ruleset/Twitter-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Porn-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.14/site/Porn-Site.mrs"
+    path: ./ruleset/Porn-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+rules:
+  - "DOMAIN-SUFFIX,cdn.jsdelivr.net,DIRECT"
+  - "DOMAIN-SUFFIX,jsdelivr.net,DIRECT"
+  - "DOMAIN-SUFFIX,pages.dev,DIRECT"
+  - "RULE-SET,Local-IP,DIRECT,no-resolve"
+  - "AND,((DST-PORT,443),(NETWORK,UDP)),REJECT"
+  - "DST-PORT,25/587/465/143/993/110/995,DIRECT"
+  - "DOMAIN,ntp.aliyun.com,DIRECT"
+  - "DOMAIN-SUFFIX,lan,DIRECT"
+  - "DOMAIN-SUFFIX,local,DIRECT"
+  - "DOMAIN,localhost.ptlogin2.qq.com,DIRECT"
+  - "DOMAIN-SUFFIX,msftconnecttest.com,🌏️Main Proxy"
+  - "DOMAIN-SUFFIX,msftncsi.com,🌏️Main Proxy"
+  - "DOMAIN,alt1-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt2-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt3-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt4-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt5-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt6-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt7-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt8-mtalk.google.com,🔍Google"
+  - "DOMAIN,mtalk.google.com,🔍Google"
+  - "DOMAIN,local.adguard.org,DIRECT"
+  - "DOMAIN,injections.adguard.org,DIRECT"
+  - "DOMAIN-SUFFIX,googleapis.com,🔍Google"
+  - "DOMAIN-SUFFIX,googleapis.cn,🔍Google"
+  - "PROCESS-NAME,xray.exe,DIRECT"
+  - "PROCESS-NAME,sing-box.exe,DIRECT"
+  - "PROCESS-NAME,DownloadSDKServer.exe,DIRECT"
+  - "PROCESS-NAME,CrossDeviceResume.exe,DIRECT"
+  - "PROCESS-NAME,CrossDeviceService.exe,DIRECT"
+  - "PROCESS-NAME,PhoneExperienceHost.exe,DIRECT"
+  - "AND,((PROCESS-NAME,baidunetdiskhost.exe),(DST-PORT,80/1000-65535)),REJECT"
+  - "RULE-SET,AD-Site,REJECT"
+  - "DOMAIN-SUFFIX,briantreepayments.net,REJECT"
+  - "DOMAIN-SUFFIX,briantreepayments.tv,REJECT"
+  - "DOMAIN-SUFFIX,pa9pal.com,REJECT"
+  - "DOMAIN-SUFFIX,paaypal.com,REJECT"
+  - "DOMAIN-SUFFIX,paipal.com,REJECT"
+  - "DOMAIN-SUFFIX,pavpal.com,REJECT"
+  - "DOMAIN-SUFFIX,paypa1.com,REJECT"
+  - "DOMAIN-SUFFIX,paypa1.org,REJECT"
+  - "DOMAIN-SUFFIX,paypaal.com,REJECT"
+  - "DOMAIN-SUFFIX,paypal-secure.net,REJECT"
+  - "DOMAIN-SUFFIX,paypal-secure.org,REJECT"
+  - "DOMAIN-SUFFIX,paypal-security.net,REJECT"
+  - "DOMAIN-SUFFIX,paypal-security.org,REJECT"
+  - "DOMAIN-SUFFIX,payppal.com,REJECT"
+  - "DOMAIN-SUFFIX,payypal.com,REJECT"
+  - "RULE-SET,AI-Site,🤖AI"
+  - "RULE-SET,IntlAcademic-Site,📖IntlAcademic"
+  - "RULE-SET,Adobe-Site,💡Adobe"
+  - "RULE-SET,Bahamut-Site,🌸Bahamut"
+  - "RULE-SET,Bilibili-Site,📺Bilibili"
+  - "DOMAIN-KEYWORD,binance,💰Crypto"
+  - "DOMAIN-KEYWORD,binancezh,💰Crypto"
+  - "DOMAIN-KEYWORD,huobi,💰Crypto"
+  - "DOMAIN-KEYWORD,okx-dns,💰Crypto"
+  - "DOMAIN-KEYWORD,saasexch,💰Crypto"
+  - "RULE-SET,Crypto,💰Crypto"
+  - "RULE-SET,Discord-Site,🎙️Discord"
+  - "RULE-SET,Disney-Site,🎥Disney"
+  - "RULE-SET,Meta-Site,🪢Meta"
+  - "RULE-SET,Netflix-Site,🎥Netflix"
+  - "DOMAIN-KEYWORD,braintreepayments,💳PayPal"
+  - "DOMAIN-KEYWORD,paypal,💳PayPal"
+  - "DOMAIN-KEYWORD,paypal-center,💳PayPal"
+  - "DOMAIN-KEYWORD,paypal-login,💳PayPal"
+  - "DOMAIN-KEYWORD,paypalcommunity,💳PayPal"
+  - "DOMAIN-KEYWORD,paypalhere,💳PayPal"
+  - "DOMAIN-KEYWORD,pypl,💳PayPal"
+  - "DOMAIN-KEYWORD,venmo,💳PayPal"
+  - "DOMAIN-KEYWORD,xoom,💳PayPal"
+  - "RULE-SET,PayPal,💳PayPal"
+  - "RULE-SET,Pixiv-Site,🎨Pixiv"
+  - "RULE-SET,PlayStation-Site,🎮PlayStation"
+  - "RULE-SET,Reddit-Site,💬Reddit"
+  - "RULE-SET,Spotify-Site,🎵Spotify"
+  - "RULE-SET,Steam-Site,🎮Steam"
+  - "RULE-SET,Telegram-Site,✈️Telegram"
+  - "RULE-SET,Twitch-Site,📺Twitch"
+  - "RULE-SET,Twitter-Site,💬Twitter"
+  - "RULE-SET,Porn-Site,⚠R18"
+  - "RULE-SET,Apple-Site,🍎Apple"
+  - "RULE-SET,Google-Site,🔍Google"
+  - "RULE-SET,Microsoft-Site,💻Microsoft"
+  - "RULE-SET,China-Site,🇨🇳China Services"
+  - "RULE-SET,Telegram-IP,✈️Telegram,no-resolve"
+  - "RULE-SET,China-IP,🇨🇳China Services"
+  - "MATCH,🌏️Main Proxy"
+
+# ============================================================================
+# MiSub 链式代理声明（渲染时被消费，不会出现在订阅产物中）
+# 语法：entry-group=前置组(线路机) / landing-group=副本容器 / clone-prefix=副本名前缀
+# ============================================================================
+x-misub-chain-proxy:
+  entry-group: 🚇 线路前端
+  landing-group: ⛓ 链式副本容器
+  clone-prefix: "⛓ "
