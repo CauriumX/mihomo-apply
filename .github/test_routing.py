@@ -12,8 +12,33 @@ import yaml
 
 def check(profile, kernel):
     doc = yaml.safe_load(Path(profile).read_text())
-    cases = {'missav.ws': 'Porn-Site', 'www.missav.ws': 'Porn-Site',
-             'control.invalid': 'Match'}
+    cases = dict.fromkeys([
+        'surrit.com',
+        'fourhoi.com',
+        'nineyu.com',
+        'lk1.supremejav.com',
+        'evsishere.xyz',
+        'vvaassjjav.xyz',
+        'luminscdn.xyz',
+        '123av.com',
+        'icdn.123av.me',
+        'n3.1025cdn.sx',
+        'n3.2024cdn.sx',
+        'n3.2025cdn.sx',
+        'n3.2026cdn.sx',
+        'shorts.avtik.com',
+        'c.surrit.com',
+        'supjav.com',
+        'jerkdolls.com',
+        'www.jerkdolls.com',
+        'theporndude.com',
+        'www.theporndude.com',
+        'netflav.com',
+        'javtiful.com',
+        'missav.ws',
+        'www.missav.ws',
+    ], 'Porn-Site')
+    cases['control.invalid'] = 'Match'
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         for provider in doc['rule-providers'].values():
@@ -61,8 +86,8 @@ def check(profile, kernel):
                 log.seek(0)
                 lines = log.readlines()
             for host, name in cases.items():
-                match = 'RuleSet(Porn-Site)' if name == 'Porn-Site' else 'Match'
-                assert any(f' {host}:443 match {match} ' in line for line in lines), [line for line in lines if "match " in line]
+                match = 'RuleSet(Porn-Site) using ⚠R18[REJECT]' if name == 'Porn-Site' else 'Match'
+                assert any(f' {host}:443 match {match}' in line for line in lines), [line for line in lines if "match " in line]
                 print(profile, host, match)
 
 
