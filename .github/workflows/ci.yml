@@ -567,3 +567,32 @@ jobs:
           print(f"| 发布时间 | {m['publishedAt']} |")
           PY
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # tag 推送且 verify 通过后，补建 GitHub Release 对象。
+  #
+  # 为什么：jsDelivr 只认 tag，但 releases/latest 只认 Release 对象。
+  # v0.1.12 之后发布改成了纯 git tag + push --tags，Release 对象停在
+  # v0.1.12 —— misub-lock 不带参数、sync/漂移检查里读 releases/latest
+  # 的路径全都拿到 15 个版本前的旧答案（不带参数跑 misub-lock 会把
+  # MiSub 锁回 v0.1.12，是降级事故隐患）。本作业让「最新版本」重新可查。
+  tag-release:
+    name: GitHub Release（tag 推送时）
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 创建 GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag 已存在，跳过"
+            exit 0
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --latest \
+            --title "$tag" \
+            --notes "不可变发布。CDN: https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${tag}/"
