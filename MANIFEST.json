@@ -1,6 +1,6 @@
 {
-  "version": "v0.1.17",
-  "publishedAt": "2026-12-31T12:36:10.006138+00:00",
+  "version": "v0.1.18",
+  "publishedAt": "2026-12-31T15:29:32.604393+00:00",
   "artifacts": {
     "Crypto.mrs": {
       "sha256": "a52af40621553c9edd5c6fb95632cd3ee59274f585cfb0249141fbc22c19f2be",
@@ -27,8 +27,8 @@
       "bytes": 9114
     },
     "mihomo-chain.yaml": {
-      "sha256": "422779c7871873f5509d7c2b58bdf6a2216582f37162b7f29b433515a1ddd4f4",
-      "bytes": 26442
+      "sha256": "4d1a7cdcdb640b03c946dc0b400b99117dba4bdc6a590169d27da307123863b7",
+      "bytes": 23106
     },
     "list/Crypto.list": {
       "sha256": "79dafe4c504ae98dc71fe9e07d93bf696b89612bc09e03c0edaca6c0a9f58354",
