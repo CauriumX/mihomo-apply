@@ -363,6 +363,9 @@ jobs:
           fi
           echo '  OK  分段排版到位'
 
+      - name: Validate both profiles
+        run: python3 .github/check_profiles.py
+
       - name: Loads in real mihomo
         run: |
           set -euo pipefail
@@ -479,9 +482,8 @@ jobs:
           else
             git commit -m "release: ${{ inputs.version }}"
           fi
-          git tag -f "${{ inputs.version }}"
-          git push origin main
-          git push -f origin "${{ inputs.version }}"
+          git tag "${{ inputs.version }}"
+          git push --atomic origin main "${{ inputs.version }}"
 
       - name: 等 CDN 并验证
         run: |

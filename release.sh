@@ -407,6 +407,9 @@ fi
 # ---------------------------------------------------------------------------
 log "校验渲染结果"
 
+sed "s/{{RULES_VERSION}}/$VERSION/g" "$TEMPLATE_DIR/templates/mihomo-chain.yaml" > mihomo-chain.yaml
+python3 .github/check_profiles.py "$VERSION"
+
 python3 - "mihomo.yaml" "$VERSION" <<'PY'
 import re, sys, yaml
 
