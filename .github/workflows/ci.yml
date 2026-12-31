@@ -11,6 +11,13 @@ name: ci
 on:
   push:
     branches: [main]
+    # tag 推送也要校验。
+    #
+    # 2026-12-10 的 v0.1.12 就是在这里漏掉的：main 上两次提交的 verify 全部
+    # failure，但产物已经手工改完，tag 照推 —— 推 tag 不触发任何作业，于是
+    # 「发到 CDN 的那一份」从来没被校验过，头部停在 v0.1.11、Porn-Site 的
+    # path 停在 ./site/、MANIFEST 停在 v0.1.11，全部无人发现。
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -122,6 +129,29 @@ jobs:
           print(f'OK: {version_file}')
           PY
 
+      # tag 名必须等于 VERSION 文件内容。
+      #
+      # 这是「发布出去的那一份」与「仓库声明的那一份」之间唯一的硬绑定。
+      # 手工发布最容易错的正是这里：内容改了、VERSION 忘了动，或者反过来
+      # 先改 VERSION 再手工拼产物 —— 两种都会让订阅端拿到的版本号与实际
+      # 内容不符，而 MANIFEST、URL、header 三者各自自洽，看不出问题。
+      - name: Tag matches VERSION
+        if: github.ref_type == 'tag'
+        run: |
+          python3 - "${{ github.ref_name }}" <<'PY'
+          import sys
+          from pathlib import Path
+
+          tag = sys.argv[1]
+          version = Path('VERSION').read_text(encoding='utf-8').strip()
+
+          if tag != version:
+              sys.exit(f'tag={tag} 但 VERSION={version}；'
+                       f'推送的 tag 与仓库声明不一致')
+
+          print(f'OK: tag == VERSION == {tag}')
+          PY
+
       # 模板里所有 provider URL 必须指向本版本，且不能残留占位符。
       - name: Template references this version
         run: |
@@ -150,6 +180,60 @@ jobs:
 
           print(f'OK: {len(d["rule-providers"])} 个 provider 全部指向 {version}')
           print(f'    {len(d["proxy-groups"])} 组 / {len(d["rules"])} 规则')
+          PY
+
+      # 渲染产物头部必须与 VERSION 一致。
+      #
+      # release.sh 会把 tag 写进前两行，这既是溯源信息也是人工核对的入口。
+      # 手工改产物时最容易漏掉它 —— v0.1.12 的头部至今写着 v0.1.11，而正文
+      # 28 个 URL 已是 v0.1.12，读者无法判断哪一半是真的。
+      - name: Header matches VERSION
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          from pathlib import Path
+
+          version = Path('VERSION').read_text(encoding='utf-8').strip()
+          head = '\n'.join(Path('mihomo.yaml').read_text(encoding='utf-8').splitlines()[:3])
+
+          m = re.search(r'^# version: (\S+) · rules: mihomo-apply@(\S+)$', head, re.M)
+          if not m:
+              sys.exit(f'mihomo.yaml 头部缺少 version 行，实际前三行:\n{head}')
+
+          ver, rules = m.group(1), m.group(2)
+          bad = [(n, v) for n, v in (('version', ver), ('rules', rules)) if v != version]
+          if bad:
+              sys.exit(f'头部与 VERSION={version} 不一致: {bad}')
+
+          print(f'OK: 头部 == {version}')
+          PY
+
+      # 所有 rule-provider 的本地缓存路径必须同构。
+      #
+      # 这些 path 决定客户端把规则集下载到哪个目录，彼此之间没有功能差异 ——
+      # 所以 27 个写对、1 个写成 ./site/ 时不会有任何运行时症状，只有排障时
+      # 才会发现「这份规则集为什么在另一个目录」。v0.1.12 的 Porn-Site 就是
+      # 这么写错的。断言的是同构性，不是某个具体目录名。
+      - name: Rule-provider paths uniform
+        run: |
+          python3 - <<'PY'
+          import collections, sys
+          import yaml
+          from pathlib import Path
+
+          d = yaml.safe_load(Path('mihomo.yaml').read_text(encoding='utf-8'))
+          paths = {k: v['path'].rsplit('/', 1)[0] for k, v in d['rule-providers'].items()}
+
+          counts = collections.Counter(paths.values())
+          if len(counts) > 1:
+              major, _ = counts.most_common(1)[0]
+              odd = {k: p for k, p in paths.items() if p != major}
+              for k, p in odd.items():
+                  print(f'  {k}: {p}（其余为 {major}）', file=sys.stderr)
+              sys.exit(f'{len(odd)} 个 provider 的 path 前缀与主流不一致')
+
+          prefix, n = next(iter(counts.items()))
+          print(f'OK: {n} 个 provider 的 path 全部位于 {prefix}/')
           PY
 
       # 用真实 mihomo 加载渲染后的模板。
