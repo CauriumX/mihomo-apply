@@ -1,6 +1,6 @@
 {
-  "version": "v0.1.21",
-  "publishedAt": "2026-12-31T16:59:03.048810+00:00",
+  "version": "v0.1.22",
+  "publishedAt": "2026-12-31T17:29:41.739484+00:00",
   "artifacts": {
     "Crypto.mrs": {
       "sha256": "a52af40621553c9edd5c6fb95632cd3ee59274f585cfb0249141fbc22c19f2be",
@@ -139,15 +139,15 @@
       "bytes": 524
     },
     "mihomo-chain.yaml": {
-      "sha256": "5920658d3d434d20c3d18ba641e37b71ae642258f579bbccf9cb3957fa863c6d",
+      "sha256": "ec78c7772a9c08c086368dfc71211a2aedf8b7ddb413622e81594408bbb6854d",
       "bytes": 22490
     },
     "mihomo.yaml": {
-      "sha256": "0d3f7fc52ac156401dba447f08aa8d057b4b9ca870aea6d2a76ae5f714fe3724",
+      "sha256": "a6781c0d378ebbb1673df6049b8dfcba70664cbfdbc8f4d166d0fe2548d11a6a",
       "bytes": 20591
     },
     "shadowrocket.ini": {
-      "sha256": "a1a630750964b5f26dd7c4b32e3ffba82c52263d3dad5a6bd4306ac23f43577a",
+      "sha256": "00cac709dee5b5acdb0440675279055338dbca420f99568df9b6bad5f02b90f3",
       "bytes": 9114
     },
     "singbox/Crypto.srs": {
@@ -263,7 +263,7 @@
       "bytes": 273
     },
     "singbox.ini": {
-      "sha256": "1f24d1de6a8fc5e6dcea1c79bfa05b2fd978a109e530c91740ff86cd6de49777",
+      "sha256": "d31afd1a5dafcdee7a189fe3475df2c21342b65faa1e925c4824f264aa84f86a",
       "bytes": 9183
     },
     "site/AD-Site.mrs": {
@@ -331,8 +331,8 @@
       "bytes": 132
     },
     "site/Porn-Site.mrs": {
-      "sha256": "d6d2c8fc76946b2829c9bad313367fd3a1a6bc2b625b585f6664830db06a4328",
-      "bytes": 88501
+      "sha256": "04217d1de61cdb4b3e30c392fbbeda99a2dd9da0210d09bed148e0a84a12ea6a",
+      "bytes": 51527
     },
     "site/Reddit-Site.mrs": {
       "sha256": "302ac131fd12e68fd02a8a20e28f559f60bfe07a145fbfaea1d34dc95adb2544",

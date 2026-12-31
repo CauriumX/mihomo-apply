@@ -393,6 +393,7 @@ jobs:
           PY
 
           /tmp/mihomo -t -d /tmp -f /tmp/rendered.yaml
+          python3 .github/test_routing.py /tmp/mihomo
 
       # 旧版内核兼容。
       # 最低支持内核：模板的 tun.stack 是 mips，自 v1.19.31 起才有。
