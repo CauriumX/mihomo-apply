@@ -1,6 +1,6 @@
 {
-  "version": "v0.1.11",
-  "publishedAt": "2026-11-26T19:28:22.797268+00:00",
+  "version": "v0.1.13",
+  "publishedAt": "2026-12-31T06:40:46.858582+00:00",
   "artifacts": {
     "Crypto.mrs": {
       "sha256": "a52af40621553c9edd5c6fb95632cd3ee59274f585cfb0249141fbc22c19f2be",
@@ -110,6 +110,10 @@
       "sha256": "78c25e7c715542af31e775b9e50b2af188674302afb38fc64faf7bb8a86336d5",
       "bytes": 131
     },
+    "list/site/Porn-Site.list": {
+      "sha256": "59dee039460e1bbde98ae4f8d03ce55f0566695d07a7caefbc0ba6bb63c8b77b",
+      "bytes": 185482
+    },
     "list/site/Reddit-Site.list": {
       "sha256": "91249d0622e87ec3cc92b4f1da0a5054c447637c28a61463df40486a6a46af6d",
       "bytes": 215
@@ -135,12 +139,12 @@
       "bytes": 524
     },
     "mihomo.yaml": {
-      "sha256": "7e3f0674f3a12f83c3f795010da542b4642ab175ca9dc5d4bafaacb58ca4db9c",
-      "bytes": 20187
+      "sha256": "4224ba624c776a6fce232ce292203b85399c583ec04bc94c4d741c7c9363e83c",
+      "bytes": 20675
     },
     "shadowrocket.ini": {
-      "sha256": "9128a27f98b63c1b50f802f274eab607c6ce199152511384eb877d25bd5b049f",
-      "bytes": 9096
+      "sha256": "c1390da05ac7c1596e56cf7e0f71480ffee3b8132e95fc7b22918fbb52c9ebee",
+      "bytes": 9114
     },
     "singbox/Crypto.srs": {
       "sha256": "30f95150e585945aa7132d07393f4bc9d830716e265aba31294b2f0c194cd837",
@@ -226,6 +230,10 @@
       "sha256": "5bd84b443c8777a94f6bb716572f4514433a98183ea2f158917a83cf9a8c6348",
       "bytes": 121
     },
+    "singbox/site/Porn-Site.srs": {
+      "sha256": "a35e5571ab8c5ce03bc59ecf21f9a0ab80e0439e848470f3572ff4ff440e8008",
+      "bytes": 41677
+    },
     "singbox/site/Reddit-Site.srs": {
       "sha256": "3785b790d1b1e1d8ac9438a4d0e9f910e738bc5ad1bee351032a585fc75ee8c0",
       "bytes": 172
@@ -251,8 +259,8 @@
       "bytes": 273
     },
     "singbox.ini": {
-      "sha256": "67a1a1fcc1d2fb04b6b6f444c016a6c1e157d7eec2ed901e0603abf5d7e23394",
-      "bytes": 8963
+      "sha256": "c46b38c1d6e344af6b42f67dbbeb62ca64a99da6c98db35fbcb3a90f2f16ad8a",
+      "bytes": 9183
     },
     "site/AD-Site.mrs": {
       "sha256": "b034741a5b71f9462df3a42050e60153849ae3ee06eeaca418dc3c4262e5ea13",
@@ -317,6 +325,10 @@
     "site/PlayStation-Site.mrs": {
       "sha256": "155abd86f5552b63cf6c67464c8548f8daf458f9927a7fe456938cc3ba3c111e",
       "bytes": 132
+    },
+    "site/Porn-Site.mrs": {
+      "sha256": "d6d2c8fc76946b2829c9bad313367fd3a1a6bc2b625b585f6664830db06a4328",
+      "bytes": 88501
     },
     "site/Reddit-Site.mrs": {
       "sha256": "302ac131fd12e68fd02a8a20e28f559f60bfe07a145fbfaea1d34dc95adb2544",
