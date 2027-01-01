@@ -27,3 +27,23 @@ for path in ('mihomo.yaml', 'mihomo-chain.yaml'):
         for key in ('entry-group','landing-group'):
             assert doc['x-misub-chain-proxy'][key] in groups
     print(path, len(current), len(rules))
+
+# INI template files: every ruleset= URL must point at this version
+for ini_path in ('singbox.ini', 'shadowrocket.ini'):
+    p = Path(ini_path)
+    if not p.is_file():
+        print(f'WARNING: {ini_path} not found, skipping INI pin check')
+        continue
+    bad = []
+    for line in p.read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if not line.startswith('ruleset='):
+            continue
+        url = line.split('=', 1)[1]
+        if f'mihomo-apply@{version}/' not in url:
+            bad.append((line, url))
+    if bad:
+        for line, url in bad:
+            print(f'  {ini_path}: {line}', file=sys.stderr)
+        sys.exit(f'{ini_path}: {len(bad)} 条 ruleset URL 未指向 @{version}')
+    print(f'{ini_path}: INI ruleset URLs 全部指向 @{version}')

@@ -163,7 +163,7 @@ jobs:
           version = Path('VERSION').read_text(encoding='utf-8').strip()
           src = Path('mihomo.yaml').read_text(encoding='utf-8')
 
-          leftover = re.findall(r'\{\{[A-Z_]+\}\}', src)
+          leftover = re.findall(r'\{\{[^}]+\}\}', src)
           if leftover:
               sys.exit(f'未替换的占位符: {set(leftover)}')
 
@@ -371,8 +371,13 @@ jobs:
           set -euo pipefail
           set -euo pipefail
           MIHOMO_VERSION=v1.19.33
-          curl -sSL -o /tmp/mihomo.gz \
+          curl -sSL --fail -o /tmp/mihomo.gz \
             "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VERSION}/mihomo-linux-amd64-${MIHOMO_VERSION}.gz"
+          case "${MIHOMO_VERSION}" in
+            v1.19.33) echo "132f6f3edf9a65e62f04853aed3358472e0b2b7666daa8419edfa2ddf5bb6323  /tmp/mihomo.gz" | sha256sum -c - ;;
+            v1.19.31) echo "d5e74bbddbdfff49a1aef7775bf5911da59f0d7196ed509a0ac914b3653dd5f1  /tmp/mihomo.gz" | sha256sum -c - ;;
+            *) echo "Unknown MIHOMO_VERSION: ${MIHOMO_VERSION}" >&2; exit 1 ;;
+          esac
           gunzip -f /tmp/mihomo.gz && chmod +x /tmp/mihomo
           /tmp/mihomo -v
 
@@ -406,8 +411,13 @@ jobs:
         run: |
           set -euo pipefail
           MIHOMO_VERSION=v1.19.31
-          curl -sSL -o /tmp/mihomo-old.gz \
+          curl -sSL --fail -o /tmp/mihomo-old.gz \
             "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VERSION}/mihomo-linux-amd64-${MIHOMO_VERSION}.gz"
+          case "${MIHOMO_VERSION}" in
+            v1.19.33) echo "132f6f3edf9a65e62f04853aed3358472e0b2b7666daa8419edfa2ddf5bb6323  /tmp/mihomo-old.gz" | sha256sum -c - ;;
+            v1.19.31) echo "d5e74bbddbdfff49a1aef7775bf5911da59f0d7196ed509a0ac914b3653dd5f1  /tmp/mihomo-old.gz" | sha256sum -c - ;;
+            *) echo "Unknown MIHOMO_VERSION: ${MIHOMO_VERSION}" >&2; exit 1 ;;
+          esac
           gunzip -f /tmp/mihomo-old.gz && chmod +x /tmp/mihomo-old
           /tmp/mihomo-old -v
           /tmp/mihomo-old -t -d /tmp -f /tmp/rendered.yaml
@@ -430,6 +440,9 @@ jobs:
     if: ${{ inputs.version != '' }}
     needs: verify
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-${{ inputs.version }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -454,7 +467,7 @@ jobs:
         run: |
           set -euo pipefail
           MIHOMO_VERSION=v1.19.33
-          curl -sSL -o /tmp/mihomo.gz \
+          curl -sSL --fail -o /tmp/mihomo.gz \
             "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VERSION}/mihomo-linux-amd64-${MIHOMO_VERSION}.gz"
           gunzip -f /tmp/mihomo.gz && chmod +x /tmp/mihomo
           echo "/tmp" >> "$GITHUB_PATH"
@@ -580,6 +593,9 @@ jobs:
     if: ${{ startsWith(github.ref, 'refs/tags/v') }}
     needs: verify
     runs-on: ubuntu-latest
+    concurrency:
+      group: tag-release-${{ github.ref }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - name: 创建 GitHub Release
@@ -593,6 +609,6 @@ jobs:
             exit 0
           fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --latest \
+            --verify-tag \
             --title "$tag" \
             --notes "不可变发布。CDN: https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${tag}/"
