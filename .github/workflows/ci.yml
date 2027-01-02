@@ -163,7 +163,7 @@ jobs:
           version = Path('VERSION').read_text(encoding='utf-8').strip()
           src = Path('mihomo.yaml').read_text(encoding='utf-8')
 
-          leftover = re.findall(r'\{\{[A-Z_]+\}\}', src)
+          leftover = re.findall(r'\{\{[^}]+\}\}', src)
           if leftover:
               sys.exit(f'未替换的占位符: {set(leftover)}')
 
@@ -371,8 +371,13 @@ jobs:
           set -euo pipefail
           set -euo pipefail
           MIHOMO_VERSION=v1.19.33
-          curl -sSL -o /tmp/mihomo.gz \
+          curl -sSL --fail -o /tmp/mihomo.gz \
             "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VERSION}/mihomo-linux-amd64-${MIHOMO_VERSION}.gz"
+          case "${MIHOMO_VERSION}" in
+            v1.19.33) echo "132f6f3edf9a65e62f04853aed3358472e0b2b7666daa8419edfa2ddf5bb6323  /tmp/mihomo.gz" | sha256sum -c - ;;
+            v1.19.31) echo "d5e74bbddbdfff49a1aef7775bf5911da59f0d7196ed509a0ac914b3653dd5f1  /tmp/mihomo.gz" | sha256sum -c - ;;
+            *) echo "Unknown MIHOMO_VERSION: ${MIHOMO_VERSION}" >&2; exit 1 ;;
+          esac
           gunzip -f /tmp/mihomo.gz && chmod +x /tmp/mihomo
           /tmp/mihomo -v
 
@@ -406,8 +411,13 @@ jobs:
         run: |
           set -euo pipefail
           MIHOMO_VERSION=v1.19.31
-          curl -sSL -o /tmp/mihomo-old.gz \
+          curl -sSL --fail -o /tmp/mihomo-old.gz \
             "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VERSION}/mihomo-linux-amd64-${MIHOMO_VERSION}.gz"
+          case "${MIHOMO_VERSION}" in
+            v1.19.33) echo "132f6f3edf9a65e62f04853aed3358472e0b2b7666daa8419edfa2ddf5bb6323  /tmp/mihomo-old.gz" | sha256sum -c - ;;
+            v1.19.31) echo "d5e74bbddbdfff49a1aef7775bf5911da59f0d7196ed509a0ac914b3653dd5f1  /tmp/mihomo-old.gz" | sha256sum -c - ;;
+            *) echo "Unknown MIHOMO_VERSION: ${MIHOMO_VERSION}" >&2; exit 1 ;;
+          esac
           gunzip -f /tmp/mihomo-old.gz && chmod +x /tmp/mihomo-old
           /tmp/mihomo-old -v
           /tmp/mihomo-old -t -d /tmp -f /tmp/rendered.yaml
@@ -430,6 +440,14 @@ jobs:
     if: ${{ inputs.version != '' }}
     needs: verify
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-${{ inputs.version }}
+      cancel-in-progress: false
+    env:
+      # 通过 env 传递 workflow_dispatch 输入，避免直接插入到 shell 命令中（命令注入面）
+      RELEASE_VERSION: ${{ inputs.version }}
+      RULES_REF: ${{ inputs.rules_ref }}
+      TEMPLATE_REF: ${{ inputs.template_ref }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -442,9 +460,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          git clone --depth 1 --branch "${{ inputs.rules_ref }}" \
+          git clone --depth 1 --branch "${RULES_REF}" \
             https://github.com/CauriumX/mihomo-rules.git /tmp/mihomo-rules
-          git clone --depth 1 --branch "${{ inputs.template_ref }}" \
+          git clone --depth 1 --branch "${TEMPLATE_REF}" \
             https://github.com/CauriumX/mihomo-template.git /tmp/mihomo-template
 
           echo "rules:    $(git -C /tmp/mihomo-rules rev-parse --short HEAD)"
@@ -454,7 +472,7 @@ jobs:
         run: |
           set -euo pipefail
           MIHOMO_VERSION=v1.19.33
-          curl -sSL -o /tmp/mihomo.gz \
+          curl -sSL --fail -o /tmp/mihomo.gz \
             "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VERSION}/mihomo-linux-amd64-${MIHOMO_VERSION}.gz"
           gunzip -f /tmp/mihomo.gz && chmod +x /tmp/mihomo
           echo "/tmp" >> "$GITHUB_PATH"
@@ -466,7 +484,7 @@ jobs:
           # 表现为「取不到 MANIFEST」—— 与真实缺失无法区分。
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          bash release.sh "${{ inputs.version }}" \
+          bash release.sh "${RELEASE_VERSION}" \
             --rules-dir /tmp/mihomo-rules \
             --template-dir /tmp/mihomo-template
 
@@ -481,15 +499,15 @@ jobs:
           if git diff --cached --quiet; then
             echo "::notice::无变更可提交（幂等重跑），跳过 commit"
           else
-            git commit -m "release: ${{ inputs.version }}"
+            git commit -m "release: ${RELEASE_VERSION}"
           fi
-          git tag "${{ inputs.version }}"
-          git push --atomic origin main "${{ inputs.version }}"
+          git tag "${RELEASE_VERSION}"
+          git push --atomic origin main "${RELEASE_VERSION}"
 
       - name: 等 CDN 并验证
         run: |
           set -euo pipefail
-          VERSION="${{ inputs.version }}"
+          VERSION="${RELEASE_VERSION}"
           BASE="https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@${VERSION}"
 
           echo "等待 jsDelivr 索引（最多 5 分钟）..."
@@ -567,3 +585,35 @@ jobs:
           print(f"| 发布时间 | {m['publishedAt']} |")
           PY
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # tag 推送且 verify 通过后，补建 GitHub Release 对象。
+  #
+  # 为什么：jsDelivr 只认 tag，但 releases/latest 只认 Release 对象。
+  # v0.1.12 之后发布改成了纯 git tag + push --tags，Release 对象停在
+  # v0.1.12 —— misub-lock 不带参数、sync/漂移检查里读 releases/latest
+  # 的路径全都拿到 15 个版本前的旧答案（不带参数跑 misub-lock 会把
+  # MiSub 锁回 v0.1.12，是降级事故隐患）。本作业让「最新版本」重新可查。
+  tag-release:
+    name: GitHub Release（tag 推送时）
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    needs: verify
+    runs-on: ubuntu-latest
+    concurrency:
+      group: tag-release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: 创建 GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag 已存在，跳过"
+            exit 0
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "$tag" \
+            --notes "不可变发布。CDN: https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${tag}/"

@@ -197,6 +197,20 @@ if '{{RULES_VERSION}}' not in src:
 n = src.count('{{RULES_VERSION}}')
 rendered = src.replace('{{RULES_VERSION}}', version)
 
+# 替换 TUN_ROUTE_EXCLUDE_PUBLIC_IP 占位符（部署时可通过环境变量覆盖）
+tun_exclude = __import__('os').environ.get('TUN_ROUTE_EXCLUDE_PUBLIC_IP', '0.0.0.0')
+n2 = src.count('{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}')
+if n2:
+    rendered = rendered.replace('{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}', tun_exclude)
+    print(f'  替换 {n2} 处 {{{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}}} → {tun_exclude}')
+
+# 替换注解来源占位符（模板仓库地址）
+template_repo = __import__('os').environ.get('TEMPLATE_REPO', 'CauriumX/mihomo-template')
+n3 = src.count('{{SECRET_m7bwenyy}}')
+if n3:
+    rendered = rendered.replace('{{SECRET_m7bwenyy}}', template_repo)
+    print(f'  替换 {n3} 处 {{{{SECRET_m7bwenyy}}}} → {template_repo}')
+
 # 渲染后不应残留任何占位符
 leftover = re.findall(r'\{\{[A-Z_]+\}\}', rendered)
 if leftover:

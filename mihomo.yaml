@@ -1,6 +1,6 @@
 # generated — do not edit
 # version: v0.1.25 · rules: mihomo-apply@v0.1.25
-# annotated source: {{SECRET_m7bwenyy}}/mihomo-template → templates/mihomo.yaml
+# annotated source: CauriumX/mihomo-template → templates/mihomo.yaml
 
 port: 7890
 socks-port: 7891
