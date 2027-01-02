@@ -451,6 +451,52 @@ if leftover:
 
 open(out_path, 'w', encoding='utf-8', newline='\n').write(rendered)
 PYC
+
+# mihomo-chain-gen.yaml（全链式生成版）走同一套占位符渲染，
+# 消费方是 MiSub 服务端渲染（订阅组模板），发布到 CDN 后由 MiSub 拉取。
+python3 - "$TEMPLATE_DIR/templates/mihomo-chain-gen.yaml" "mihomo-chain-gen.yaml" "$VERSION" <<'PYG'
+import re, sys, os
+
+src_path, out_path, version = sys.argv[1:4]
+src = open(src_path, encoding='utf-8').read()
+
+n = src.count('{{RULES_VERSION}}')
+rendered = src.replace('{{RULES_VERSION}}', version)
+if n:
+    print(f'  替换 {n} 处 {{{{RULES_VERSION}}}} → {version}')
+
+tun_exclude = os.environ.get('TUN_ROUTE_EXCLUDE_PUBLIC_IP', '0.0.0.0')
+n2 = src.count('{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}')
+if n2:
+    rendered = rendered.replace('{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}', tun_exclude)
+    print(f'  替换 {n2} 处 {{{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}}} → {tun_exclude}')
+
+template_repo = os.environ.get('TEMPLATE_REPO', 'CauriumX/mihomo-template')
+n3 = rendered.count('{{SECRET_m7bwenyy}}')
+if n3:
+    rendered = rendered.replace('{{SECRET_m7bwenyy}}', template_repo)
+    print(f'  替换 {n3} 处 {{{{SECRET_m7bwenyy}}}} → {template_repo}')
+
+leftover = re.findall(r'\{\{[^}]+\}\}', rendered)
+if leftover:
+    sys.exit(f'渲染后仍有未替换的占位符: {set(leftover)}')
+
+# 链式声明完整性：MiSub 渲染依赖这两个键，缺失时 chain-gen 退化为普通模板
+import yaml
+parsed = yaml.safe_load(rendered)
+decl = parsed.get('x-misub-chain-proxy')
+assert isinstance(decl, dict), 'mihomo-chain-gen.yaml 缺少 x-misub-chain-proxy 声明'
+for key in ('entry-group', 'landing-group'):
+    assert decl.get(key), f'链式声明缺少 {key}'
+assert decl.get('entry-group') != decl.get('landing-group'), 'entry-group 与 landing-group 不能相同'
+
+groups = {g['name'] for g in parsed['proxy-groups']}
+for key in ('entry-group', 'landing-group'):
+    assert decl[key] in groups, f'链式声明 {key}={decl[key]!r} 未在 proxy-groups 中定义'
+
+open(out_path, 'w', encoding='utf-8', newline='\n').write(rendered)
+print(f'  链式声明: entry={decl["entry-group"]} landing={decl["landing-group"]}')
+PYG
 python3 .github/check_profiles.py "$VERSION"
 
 python3 - "mihomo.yaml" "$VERSION" <<'PY'

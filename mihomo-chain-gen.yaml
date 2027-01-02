@@ -1,0 +1,867 @@
+# ============================================================================
+# ⚠️ 生成产物 —— 不要直接编辑本文件。
+#    源片段：templates/shared/（两版共用）+ templates/profiles/（单版差异）
+#    修改片段后重新生成：node tools/build-templates.mjs
+#    CI 会重新拼装并用 git diff 拦下未重新生成的手改产物。
+# ============================================================================
+
+# version: v0.1.30
+# 通用链式版（chain-gen）。全量线路机 → CastTunnel 家宽落地。
+# MiSub 来源分工（节点名约定，渲染时按名过滤）：
+#   线路机 = 节点名不含 [HOME]，填充前置组（🚀 手动前端 / ♾️Auto Select / ⚖Load Balance）
+#   家宽   = 节点名含 [HOME]，经 MiSub 链式克隆填充 🏠CastTunnel 落地组
+# 无需本地拓展脚本：MiSub 依据 x-misub-chain-proxy 自动生成 dialer-proxy 链式副本。
+# 流量路径：客户端 → 前置组选中的线路机 → 落地组选中的家宽 → 目标。
+port: 7890
+socks-port: 7891
+mixed-port: 7892
+allow-lan: false
+bind-address: "*"
+mode: rule
+log-level: error
+ipv6: false
+find-process-mode: strict
+external-controller: 127.0.0.1:9090
+external-controller-secret: "REPLACE_WITH_STRONG_SECRET"
+profile:
+  store-selected: true
+  store-fake-ip: true
+unified-delay: true
+tcp-concurrent: true
+global-ua: clash.meta
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: true
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - 'Mijia Cloud'
+    - '+.msftconnecttest.com'
+    - '+.msftncsi.com'
+    - '+.xboxservices.com'
+    - '+.xboxlive.com'
+    - '+.gamepass.com'
+
+ntp:
+  enable: true
+  write-to-system: false
+  server: ntp.aliyun.com
+  port: 123
+  interval: 30
+
+dns:
+  enable: true
+  prefer-h3: false
+  listen: 127.0.0.1:5350
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: "198.18.0.1/16"
+  # fake-ip-filter-mode 取值（mihomo constant/dns.go FilterModeMapping）：
+  #   blacklist（默认）— 列表是「跳过 fake-ip 的黑名单」
+  #   whitelist        — 列表是白名单
+  #   rule             — 列表按规则集处理，支持 MATCH 兜底
+  #                      ⚠️ 仅 mihomo >= v1.19.19 支持
+  #
+  # 本模板用 blacklist（兼容性优先）：
+  #   v1.19.18 及更早的 FilterModeMapping 只有 blacklist / whitelist 两个值，
+  #   写 rule 会直接报 `invalid mode` 导致配置加载失败。FilterRule 在
+  #   v1.19.19 才引入（v1.19.18 无，v1.19.19 有）。
+  #
+  #   blacklist 语义：列表内域名走 real-ip，其余走 fake-ip。
+  #   下方 28 条 real-ip 规则效果不变；末尾的 MATCH 兜底条已删除
+  #   —— blacklist 模式下它无效且会误导读者。
+  #
+  #   若确认所有客户端 >= v1.19.19，可改回 rule 并恢复 MATCH,fake-ip 兜底。
+  fake-ip-filter-mode: rule
+  fake-ip-filter:
+    - "DOMAIN-SUFFIX,lan,real-ip"
+    - "DOMAIN-SUFFIX,local,real-ip"
+    - "DOMAIN,localhost.ptlogin2.qq.com,real-ip"
+    - "DOMAIN-SUFFIX,msftconnecttest.com,real-ip"
+    - "DOMAIN-SUFFIX,msftncsi.com,real-ip"
+    - "DOMAIN-SUFFIX,xboxservices.com,real-ip"
+    - "DOMAIN-SUFFIX,xboxlive.com,real-ip"
+    - "DOMAIN-SUFFIX,gamepass.com,real-ip"
+    - "DOMAIN,alt1-mtalk.google.com,real-ip"
+    - "DOMAIN,alt2-mtalk.google.com,real-ip"
+    - "DOMAIN,alt3-mtalk.google.com,real-ip"
+    - "DOMAIN,alt4-mtalk.google.com,real-ip"
+    - "DOMAIN,alt5-mtalk.google.com,real-ip"
+    - "DOMAIN,alt6-mtalk.google.com,real-ip"
+    - "DOMAIN,alt7-mtalk.google.com,real-ip"
+    - "DOMAIN,alt8-mtalk.google.com,real-ip"
+    - "DOMAIN,mtalk.google.com,real-ip"
+    - "DOMAIN,local.adguard.org,real-ip"
+    - "DOMAIN,injections.adguard.org,real-ip"
+    - "DOMAIN-SUFFIX,8uri.cn,real-ip"
+    - "DOMAIN-SUFFIX,kanimg.com,real-ip"
+    - "DOMAIN-SUFFIX,sandai.net,real-ip"
+    - "DOMAIN-SUFFIX,thunderurl.com,real-ip"
+    - "DOMAIN-SUFFIX,xunlei.com,real-ip"
+    - "DOMAIN-SUFFIX,00cdn.com,real-ip"
+    - "DOMAIN-SUFFIX,88cdn.com,real-ip"
+    - "DOMAIN-SUFFIX,p2cdn.com,real-ip"
+    - "DOMAIN-SUFFIX,thundercdn.com,real-ip"
+    - "MATCH,fake-ip"
+  use-hosts: true
+  default-nameserver:
+    - "114.114.114.114#DIRECT"
+    - "223.5.5.5#DIRECT"
+    - "119.29.29.29#DIRECT"
+    - "180.76.76.76#DIRECT"
+  proxy-server-nameserver:
+    - "https://dns.alidns.com/dns-query#DIRECT"
+    - "https://doh.pub/dns-query#DIRECT"
+    - "https://doh.onedns.net/dns-query#DIRECT"
+  nameserver:
+    - "https://cloudflare-dns.com/dns-query#🌏️Main Proxy&disable-ipv6=true"
+  direct-nameserver:
+    - "https://dns.alidns.com/dns-query#DIRECT&disable-ipv6=true"
+  direct-nameserver-follow-policy: true
+  nameserver-policy:
+    "ntp.aliyun.com": "https://dns.alidns.com/dns-query#DIRECT&disable-ipv6=true"
+    "+.lan": "https://dns.alidns.com/dns-query#DIRECT&disable-ipv6=true"
+    "+.local": "https://dns.alidns.com/dns-query#DIRECT&disable-ipv6=true"
+    "localhost.ptlogin2.qq.com": "https://dns.alidns.com/dns-query#DIRECT&disable-ipv6=true"
+    "+.msftconnecttest.com": "https://doh.pub/dns-query#🌏️Main Proxy&disable-ipv6=true"
+    "+.msftncsi.com": "https://doh.pub/dns-query#🌏️Main Proxy&disable-ipv6=true"
+    "+.xboxservices.com": "https://doh.pub/dns-query#💻Microsoft&disable-ipv6=true"
+    "+.xboxlive.com": "https://doh.pub/dns-query#💻Microsoft&disable-ipv6=true"
+    "+.gamepass.com": "https://doh.pub/dns-query#💻Microsoft&disable-ipv6=true"
+    "alt1-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt2-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt3-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt4-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt5-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt6-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt7-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "alt8-mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "mtalk.google.com": "https://cloudflare-dns.com/dns-query#🔍Google&disable-ipv6=true"
+    "local.adguard.org": "system"
+    "injections.adguard.org": "system"
+    "+.8uri.cn": "system"
+    "+.kanimg.com": "system"
+    "+.sandai.net": "system"
+    "+.thunderurl.com": "system"
+    "+.xunlei.com": "system"
+    "+.00cdn.com": "system"
+    "+.88cdn.com": "system"
+    "+.p2cdn.com": "system"
+    "+.thundercdn.com": "system"
+
+tun:
+  enable: true
+  stack: mixed
+  auto-route: true
+  auto-detect-interface: true
+  strict-route: true
+  dns-mode: hijack
+  dns-hijack:
+    - any:53
+  device: CastTunnel
+  mtu: 1500
+  endpoint-independent-nat: true
+  route-exclude-address:
+    - "10.0.0.0/8"
+    - "100.64.0.0/10"
+    - "172.16.0.0/12"
+    - "192.168.0.0/16"
+    - "fc00::/7"
+    - "fe80::/10"
+    - "0.0.0.0/32"
+# ============================================================================
+# 节点占位 —— MiSub 渲染时注入（include-all-proxies 展开为显式列名）
+# ============================================================================
+proxies: []
+
+# ============================================================================
+# 节点组 —— 组名与 rules / dns 中引用的名称逐字一致
+#
+# 填充机制（MiSub 渲染，无需本地脚本）：
+#   select + include-all-proxies: true → MiSub 按 filter/exclude-filter
+#   展开为当前订阅实际拥有的节点名（mihomo 不再按字节序重排，顺序可控）。
+#   url-test / load-balance 不展开，保留 include-all-proxies 由内核运行时
+#   展开，exclude-filter 同时排除 [HOME] 家宽与 ⛓ 链式副本。
+#
+# 来源分工（节点名约定）：
+#   线路机 = 名不含 [HOME] → 前置组（手动前端 / Auto / Load Balance）
+#   家宽   = 名含 [HOME]   → MiSub 链式克隆进 🏠CastTunnel（见 chain-declare.yaml）
+# ============================================================================
+proxy-groups:
+# ── 主入口（保留 chain 版结构，默认走全链式家宽落地）──
+- name: 🌏️Main Proxy
+  type: select
+  proxies:
+  - ✋Manual Select
+  - ♾️Auto Select
+  - ⚖Load Balance
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+
+- name: ✋Manual Select
+  type: select
+  proxies:
+  - 🏠CastTunnel
+  - ♾️Auto Select
+  - ⚖Load Balance
+
+# ── 前置选择：全量线路机（MiSub 主来源填充，HOME 排除）──
+# ⛓ 链式副本的 dialer 指向本组：在此选择流量经哪条线路机前置。
+- name: 🚀 手动前端
+  type: select
+  include-all-proxies: true
+  exclude-filter: "\\[HOME\\]"
+  proxies:
+  - ♾️Auto Select
+  - ⚖Load Balance
+  - REJECT
+
+- name: ♾️Auto Select
+  type: url-test
+  include-all-proxies: true
+  exclude-filter: "\\[HOME\\]|^⛓ "
+  url: https://cp.cloudflare.com
+  interval: 180
+  lazy: true
+  tolerance: 80
+  proxies: [REJECT]
+
+- name: ⚖Load Balance
+  type: load-balance
+  include-all-proxies: true
+  exclude-filter: "\\[HOME\\]|^⛓ "
+  url: https://cp.cloudflare.com
+  interval: 180
+  lazy: true
+  strategy: consistent-hashing
+  proxies: [REJECT]
+
+# ── 落地组：CastTunnel 家宽（MiSub 按 landing-filter 克隆 [HOME] 节点填充，
+#    每个 ⛓ 副本 dialer → 🚀 手动前端；无 [HOME] 节点时保留 REJECT 兜底）──
+- name: 🏠CastTunnel
+  type: select
+  proxies: [REJECT]
+
+# ── 服务组（与 chain 版一致，去掉 SakuraiTunnel 中转层）──
+- name: 🇨🇳China Services
+  type: select
+  proxies:
+  - DIRECT
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - REJECT
+- name: 🍎Apple
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 🔍Google
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 💻Microsoft
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 🤖AI
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 📖IntlAcademic
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 💡Adobe
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 🌸Bahamut
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 📺Bilibili
+  type: select
+  proxies:
+  - DIRECT
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - REJECT
+- name: 🧲 BT/PT
+  type: select
+  proxies:
+  - REJECT
+  - 🏠CastTunnel
+- name: 💰Crypto
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 🎙️Discord
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 🎥Disney
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 📁 Downloads
+  type: select
+  proxies:
+  - REJECT
+  - 🏠CastTunnel
+- name: 🪢Meta
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 🎥Netflix
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 💳PayPal
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 🎨Pixiv
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 🎮PlayStation
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: ⚠R18
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 💬Reddit
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 🎵Spotify
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 🎮Steam
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: ✈️Telegram
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 📺Twitch
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+- name: 💬Twitter
+  type: select
+  proxies:
+  - 🌏️Main Proxy
+  - 🏠CastTunnel
+  - DIRECT
+  - REJECT
+rule-providers:
+  AD-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/AD-Site.mrs"
+    path: ./ruleset/AD-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Adobe-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Adobe-Site.mrs"
+    path: ./ruleset/Adobe-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  AI-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/AI-Site.mrs"
+    path: ./ruleset/AI-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  # --- 新增类目（Sakura 源，2026-11 接入）---
+  IntlAcademic-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/IntlAcademic-Site.mrs"
+    path: ./ruleset/IntlAcademic-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Apple-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Apple-Site.mrs"
+    path: ./ruleset/Apple-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Bahamut-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Bahamut-Site.mrs"
+    path: ./ruleset/Bahamut-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Bilibili-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Bilibili-Site.mrs"
+    path: ./ruleset/Bilibili-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  China-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/China-Site.mrs"
+    path: ./ruleset/China-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  China-IP:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    # 方案 C：IP 类极少变更 → 镜像到自己仓库，不依赖服务商存活
+    # 部署镜像后把 CauriumX/mihomo-apply 换成你的用户名/仓库
+    # 未镜像前可临时改回直连：
+    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/China-IP.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/geoip/China-IP.mrs"
+    path: ./ruleset/China-IP.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Crypto:
+    type: http
+    behavior: domain
+    format: mrs
+    # 上游的 Crypto 混入完整 PayPal 规则集（205/417 条，占 49%），
+    # 已用 build-rules.sh 做集合差剔除。
+    #
+    # 5 条 DOMAIN-KEYWORD（binance / binancezh / huobi / okx-dns / saasexch）
+    # 无法放进 mrs —— 该格式只支持 exact 与 suffix。它们内联在 rules: 段，
+    # 见「Crypto keyword」那几行。
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/Crypto.mrs"
+    path: ./ruleset/Crypto.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Discord-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Discord-Site.mrs"
+    path: ./ruleset/Discord-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Disney-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Disney-Site.mrs"
+    path: ./ruleset/Disney-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Google-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Google-Site.mrs"
+    path: ./ruleset/Google-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Local-IP:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    # 方案 C：IP 类极少变更 → 镜像到自己仓库，不依赖服务商存活
+    # 部署镜像后把 CauriumX/mihomo-apply 换成你的用户名/仓库
+    # 未镜像前可临时改回直连：
+    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Local-IP.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/geoip/Local-IP.mrs"
+    path: ./ruleset/Local-IP.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Meta-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Meta-Site.mrs"
+    path: ./ruleset/Meta-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Microsoft-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Microsoft-Site.mrs"
+    path: ./ruleset/Microsoft-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Netflix-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Netflix-Site.mrs"
+    path: ./ruleset/Netflix-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  PayPal:
+    type: http
+    behavior: domain
+    format: mrs
+    # 上游 PayPal 规则集经 filters/paypal.yaml 分离：官方域名走本 provider，
+    # 钓鱼域名内联为 REJECT（见 rules: 段的 PayPal 钓鱼部分）。
+    #
+    # 9 条 DOMAIN-KEYWORD（paypal / pypl / venmo / xoom 等）无法放进 mrs，
+    # 内联在 rules: 段，见「PayPal keyword」那几行。
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/PayPal.mrs"
+    path: ./ruleset/PayPal.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Pixiv-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Pixiv-Site.mrs"
+    path: ./ruleset/Pixiv-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  PlayStation-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/PlayStation-Site.mrs"
+    path: ./ruleset/PlayStation-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Reddit-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Reddit-Site.mrs"
+    path: ./ruleset/Reddit-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Spotify-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Spotify-Site.mrs"
+    path: ./ruleset/Spotify-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Steam-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Steam-Site.mrs"
+    path: ./ruleset/Steam-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Telegram-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Telegram-Site.mrs"
+    path: ./ruleset/Telegram-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Telegram-IP:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    # 方案 C：IP 类极少变更 → 镜像到自己仓库，不依赖服务商存活
+    # 部署镜像后把 CauriumX/mihomo-apply 换成你的用户名/仓库
+    # 未镜像前可临时改回直连：
+    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Telegram-IP.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/geoip/Telegram-IP.mrs"
+    path: ./ruleset/Telegram-IP.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Twitch-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Twitch-Site.mrs"
+    path: ./ruleset/Twitch-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  Twitter-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Twitter-Site.mrs"
+    path: ./ruleset/Twitter-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+  # --- 新增类目（Sakura 源，2026-12 接入）---
+  Porn-Site:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Porn-Site.mrs"
+    path: ./ruleset/Porn-Site.mrs
+    proxy: DIRECT
+    interval: 86400
+
+rules:
+  # 仅匹配内核能识别的本机进程，无法覆盖所有 BT/PT 流量。
+  - "PROCESS-NAME,qbittorrent,🧲 BT/PT"
+  - "PROCESS-NAME,qBittorrent,🧲 BT/PT"
+  - "PROCESS-NAME,qbittorrent.exe,🧲 BT/PT"
+  - "PROCESS-NAME,qbittorrent-nox,🧲 BT/PT"
+  - "PROCESS-NAME,Transmission,🧲 BT/PT"
+  - "PROCESS-NAME,Transmission.exe,🧲 BT/PT"
+  - "PROCESS-NAME,transmission-daemon,🧲 BT/PT"
+  - "PROCESS-NAME,transmission-qt,🧲 BT/PT"
+  - "PROCESS-NAME,transmission-qt.exe,🧲 BT/PT"
+  - "PROCESS-NAME,transmission-cli,🧲 BT/PT"
+  - "PROCESS-NAME,Deluge,🧲 BT/PT"
+  - "PROCESS-NAME,deluge,🧲 BT/PT"
+  - "PROCESS-NAME,deluged,🧲 BT/PT"
+  - "PROCESS-NAME,deluge.exe,🧲 BT/PT"
+  - "PROCESS-NAME,deluged.exe,🧲 BT/PT"
+  - "PROCESS-NAME,BiglyBT,🧲 BT/PT"
+  - "PROCESS-NAME,BiglyBT.exe,🧲 BT/PT"
+  - "DOMAIN,cdn.jsdelivr.net,DIRECT"
+  - "RULE-SET,Local-IP,DIRECT,no-resolve"
+  - "AND,((DST-PORT,443),(NETWORK,UDP)),REJECT"
+  - "DST-PORT,25/587/465/143/993/110/995,DIRECT"
+  - "DOMAIN,ntp.aliyun.com,DIRECT"
+  - "DOMAIN-SUFFIX,lan,DIRECT"
+  - "DOMAIN-SUFFIX,local,DIRECT"
+  - "DOMAIN,localhost.ptlogin2.qq.com,DIRECT"
+  - "DOMAIN-SUFFIX,msftconnecttest.com,🌏️Main Proxy"
+  - "DOMAIN-SUFFIX,msftncsi.com,🌏️Main Proxy"
+  - "DOMAIN,alt1-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt2-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt3-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt4-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt5-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt6-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt7-mtalk.google.com,🔍Google"
+  - "DOMAIN,alt8-mtalk.google.com,🔍Google"
+  - "DOMAIN,mtalk.google.com,🔍Google"
+  - "DOMAIN,local.adguard.org,DIRECT"
+  - "DOMAIN,injections.adguard.org,DIRECT"
+  # 按服务域名分流，包含网页与同步。OneDrive 使用 Microsoft 规则。
+  - "DOMAIN-SUFFIX,mega.nz,📁 Downloads"
+  - "DOMAIN-SUFFIX,mega.co.nz,📁 Downloads"
+  - "DOMAIN-SUFFIX,mega.io,📁 Downloads"
+  - "DOMAIN-SUFFIX,mega.app,📁 Downloads"
+  - "DOMAIN-SUFFIX,dropbox.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,dropboxapi.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,dropboxusercontent.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,dropboxstatic.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,dropbox.net,📁 Downloads"
+  - "DOMAIN-SUFFIX,dropbox-dns.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,db.tt,📁 Downloads"
+  - "DOMAIN-SUFFIX,box.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,boxcdn.net,📁 Downloads"
+  - "DOMAIN-SUFFIX,boxcloud.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,pcloud.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,pcloud.link,📁 Downloads"
+  - "DOMAIN-SUFFIX,mediafire.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,mediafireusercontent.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,wetransfer.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,we.tl,📁 Downloads"
+  - "DOMAIN-SUFFIX,drive.google.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,drive.usercontent.google.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,drive.googleusercontent.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,drive.googleapis.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,drivecontent.googleapis.com,📁 Downloads"
+  - "DOMAIN-SUFFIX,googledrive.com,📁 Downloads"
+  # 播放分发白名单：这些 hoster 主域被上游 AD 库误收录，先于 AD REJECT 放行
+  - "DOMAIN-SUFFIX,streamtape.com,⚠R18"
+  - "DOMAIN-SUFFIX,streamta.pe,⚠R18"
+  - "DOMAIN-SUFFIX,streamtape.to,⚠R18"
+  - "DOMAIN-SUFFIX,dood.watch,⚠R18"
+  - "DOMAIN-SUFFIX,voe-network.net,⚠R18"
+  - "DOMAIN,vtbe.to,⚠R18"
+  - "DOMAIN,vtbe.cn,⚠R18"
+  # Meta AI（Muse）每用户 VM：UUID 子域，内联后缀规则保证走 🤖AI
+  - "DOMAIN-SUFFIX,metaaivm.com,🤖AI"
+  - "RULE-SET,AD-Site,REJECT"
+  - "RULE-SET,AI-Site,🤖AI"
+  - "DOMAIN-SUFFIX,googleapis.com,🔍Google"
+  - "DOMAIN-SUFFIX,googleapis.cn,🔍Google"
+  - "PROCESS-NAME,xray.exe,DIRECT"
+  - "PROCESS-NAME,sing-box.exe,DIRECT"
+  - "PROCESS-NAME,DownloadSDKServer.exe,DIRECT"
+  - "PROCESS-NAME,CrossDeviceResume.exe,DIRECT"
+  - "PROCESS-NAME,CrossDeviceService.exe,DIRECT"
+  - "PROCESS-NAME,PhoneExperienceHost.exe,DIRECT"
+  - "AND,((PROCESS-NAME,baidunetdiskhost.exe),(DST-PORT,80/1000-65535)),REJECT"
+  - "DOMAIN-SUFFIX,briantreepayments.net,REJECT"
+  - "DOMAIN-SUFFIX,briantreepayments.tv,REJECT"
+  - "DOMAIN-SUFFIX,pa9pal.com,REJECT"
+  - "DOMAIN-SUFFIX,paaypal.com,REJECT"
+  - "DOMAIN-SUFFIX,paipal.com,REJECT"
+  - "DOMAIN-SUFFIX,pavpal.com,REJECT"
+  - "DOMAIN-SUFFIX,paypa1.com,REJECT"
+  - "DOMAIN-SUFFIX,paypa1.org,REJECT"
+  - "DOMAIN-SUFFIX,paypaal.com,REJECT"
+  - "DOMAIN-SUFFIX,paypal-secure.net,REJECT"
+  - "DOMAIN-SUFFIX,paypal-secure.org,REJECT"
+  - "DOMAIN-SUFFIX,paypal-security.net,REJECT"
+  - "DOMAIN-SUFFIX,paypal-security.org,REJECT"
+  - "DOMAIN-SUFFIX,payppal.com,REJECT"
+  - "DOMAIN-SUFFIX,payypal.com,REJECT"
+  - "RULE-SET,IntlAcademic-Site,📖IntlAcademic"
+  - "RULE-SET,Adobe-Site,💡Adobe"
+  - "RULE-SET,Bahamut-Site,🌸Bahamut"
+  - "RULE-SET,Bilibili-Site,📺Bilibili"
+  - "DOMAIN-KEYWORD,binance,💰Crypto"
+  - "DOMAIN-KEYWORD,binancezh,💰Crypto"
+  - "DOMAIN-KEYWORD,huobi,💰Crypto"
+  - "DOMAIN-KEYWORD,okx-dns,💰Crypto"
+  - "DOMAIN-KEYWORD,saasexch,💰Crypto"
+  - "RULE-SET,Crypto,💰Crypto"
+  - "RULE-SET,Discord-Site,🎙️Discord"
+  - "RULE-SET,Disney-Site,🎥Disney"
+  - "RULE-SET,Meta-Site,🪢Meta"
+  - "RULE-SET,Netflix-Site,🎥Netflix"
+  - "DOMAIN-KEYWORD,braintreepayments,💳PayPal"
+  - "DOMAIN-KEYWORD,paypal,💳PayPal"
+  - "DOMAIN-KEYWORD,paypal-center,💳PayPal"
+  - "DOMAIN-KEYWORD,paypal-login,💳PayPal"
+  - "DOMAIN-KEYWORD,paypalcommunity,💳PayPal"
+  - "DOMAIN-KEYWORD,paypalhere,💳PayPal"
+  - "DOMAIN-KEYWORD,pypl,💳PayPal"
+  - "DOMAIN-KEYWORD,venmo,💳PayPal"
+  - "DOMAIN-KEYWORD,xoom,💳PayPal"
+  - "RULE-SET,PayPal,💳PayPal"
+  - "RULE-SET,Pixiv-Site,🎨Pixiv"
+  - "RULE-SET,PlayStation-Site,🎮PlayStation"
+  - "RULE-SET,Reddit-Site,💬Reddit"
+  - "RULE-SET,Spotify-Site,🎵Spotify"
+  - "RULE-SET,Steam-Site,🎮Steam"
+  - "RULE-SET,Telegram-Site,✈️Telegram"
+  - "RULE-SET,Twitch-Site,📺Twitch"
+  - "RULE-SET,Twitter-Site,💬Twitter"
+  - "RULE-SET,Porn-Site,⚠R18"
+  - "RULE-SET,Apple-Site,🍎Apple"
+  - "RULE-SET,Google-Site,🔍Google"
+  - "RULE-SET,Microsoft-Site,💻Microsoft"
+  - "RULE-SET,China-Site,🇨🇳China Services"
+  - "RULE-SET,Telegram-IP,✈️Telegram,no-resolve"
+  - "RULE-SET,China-IP,🇨🇳China Services"
+  - "MATCH,🌏️Main Proxy"
+
+# ============================================================================
+# MiSub 链式代理声明（渲染时被消费，不会出现在订阅产物中）
+# entry-group=前置组(线路机) / landing-group=落地组(家宽) / clone-prefix=副本名前缀
+# landing-filter=只克隆节点名匹配该正则的节点（反引号分隔多个正则，可省略=克隆全部）；
+#   无匹配节点时不生成链式副本，落地组保留模板内的 REJECT 兜底。
+# MiSub 克隆逻辑：为每个 [HOME] 家宽节点生成 ⛓ 副本，副本 dialer → 🚀 手动前端。
+# ============================================================================
+x-misub-chain-proxy:
+  entry-group: 🚀 手动前端
+  landing-group: 🏠CastTunnel
+  clone-prefix: "⛓ "
+  landing-filter: "\\[HOME\\]"

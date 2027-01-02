@@ -5,7 +5,7 @@ import yaml
 
 version = sys.argv[1] if len(sys.argv)>1 else Path('VERSION').read_text().strip()
 providers = None
-for path in ('mihomo.yaml', 'mihomo-chain.yaml'):
+for path in ('mihomo.yaml', 'mihomo-chain.yaml', 'mihomo-chain-gen.yaml'):
     doc = yaml.safe_load(Path(path).read_text())
     current = doc['rule-providers']
     assert providers is None or providers == current, path
