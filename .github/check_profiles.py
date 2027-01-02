@@ -24,8 +24,11 @@ for path in ('mihomo.yaml', 'mihomo-chain.yaml', 'mihomo-chain-gen.yaml'):
     assert not any(r in rules for r in ('DOMAIN-SUFFIX,pages.dev,DIRECT','DOMAIN-SUFFIX,jsdelivr.net,DIRECT'))
     if 'chain' in path:
         groups = {g['name'] for g in doc['proxy-groups']}
+        decl = doc['x-misub-chain-proxy']
         for key in ('entry-group','landing-group'):
-            assert doc['x-misub-chain-proxy'][key] in groups
+            targets = decl[key] if isinstance(decl[key], list) else [decl[key]]
+            for name in targets:
+                assert name in groups, f'{path}: {key}={name!r} 未定义'
     print(path, len(current), len(rules))
 
 # INI template files: every ruleset= URL must point at this version

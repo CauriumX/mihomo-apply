@@ -481,21 +481,27 @@ leftover = re.findall(r'\{\{[^}]+\}\}', rendered)
 if leftover:
     sys.exit(f'渲染后仍有未替换的占位符: {set(leftover)}')
 
-# 链式声明完整性：MiSub 渲染依赖这两个键，缺失时 chain-gen 退化为普通模板
+# 链式声明完整性：MiSub 渲染依赖这些键，缺失时 chain-gen 退化为普通模板
 import yaml
 parsed = yaml.safe_load(rendered)
 decl = parsed.get('x-misub-chain-proxy')
 assert isinstance(decl, dict), 'mihomo-chain-gen.yaml 缺少 x-misub-chain-proxy 声明'
-for key in ('entry-group', 'landing-group'):
-    assert decl.get(key), f'链式声明缺少 {key}'
-assert decl.get('entry-group') != decl.get('landing-group'), 'entry-group 与 landing-group 不能相同'
+
+def as_list(v):
+    return v if isinstance(v, list) else [v]
+
+entries = as_list(decl.get('entry-group'))
+landings = as_list(decl.get('landing-group'))
+assert entries and all(entries), '链式声明缺少/存在空 entry-group'
+assert landings and all(landings), '链式声明缺少/存在空 landing-group'
+assert not (set(entries) & set(landings)), 'entry-group 与 landing-group 不能相同'
 
 groups = {g['name'] for g in parsed['proxy-groups']}
-for key in ('entry-group', 'landing-group'):
-    assert decl[key] in groups, f'链式声明 {key}={decl[key]!r} 未在 proxy-groups 中定义'
+for name in entries + landings:
+    assert name in groups, f'链式声明引用的组 {name!r} 未在 proxy-groups 中定义'
 
 open(out_path, 'w', encoding='utf-8', newline='\n').write(rendered)
-print(f'  链式声明: entry={decl["entry-group"]} landing={decl["landing-group"]}')
+print(f'  链式声明: entry={entries} landing={landings}')
 PYG
 python3 .github/check_profiles.py "$VERSION"
 
