@@ -443,6 +443,11 @@ jobs:
     concurrency:
       group: release-${{ inputs.version }}
       cancel-in-progress: false
+    env:
+      # 通过 env 传递 workflow_dispatch 输入，避免直接插入到 shell 命令中（命令注入面）
+      RELEASE_VERSION: ${{ inputs.version }}
+      RULES_REF: ${{ inputs.rules_ref }}
+      TEMPLATE_REF: ${{ inputs.template_ref }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -455,9 +460,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          git clone --depth 1 --branch "${{ inputs.rules_ref }}" \
+          git clone --depth 1 --branch "${RULES_REF}" \
             https://github.com/CauriumX/mihomo-rules.git /tmp/mihomo-rules
-          git clone --depth 1 --branch "${{ inputs.template_ref }}" \
+          git clone --depth 1 --branch "${TEMPLATE_REF}" \
             https://github.com/CauriumX/mihomo-template.git /tmp/mihomo-template
 
           echo "rules:    $(git -C /tmp/mihomo-rules rev-parse --short HEAD)"
@@ -479,7 +484,7 @@ jobs:
           # 表现为「取不到 MANIFEST」—— 与真实缺失无法区分。
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          bash release.sh "${{ inputs.version }}" \
+          bash release.sh "${RELEASE_VERSION}" \
             --rules-dir /tmp/mihomo-rules \
             --template-dir /tmp/mihomo-template
 
@@ -494,15 +499,15 @@ jobs:
           if git diff --cached --quiet; then
             echo "::notice::无变更可提交（幂等重跑），跳过 commit"
           else
-            git commit -m "release: ${{ inputs.version }}"
+            git commit -m "release: ${RELEASE_VERSION}"
           fi
-          git tag "${{ inputs.version }}"
-          git push --atomic origin main "${{ inputs.version }}"
+          git tag "${RELEASE_VERSION}"
+          git push --atomic origin main "${RELEASE_VERSION}"
 
       - name: 等 CDN 并验证
         run: |
           set -euo pipefail
-          VERSION="${{ inputs.version }}"
+          VERSION="${RELEASE_VERSION}"
           BASE="https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@${VERSION}"
 
           echo "等待 jsDelivr 索引（最多 5 分钟）..."
