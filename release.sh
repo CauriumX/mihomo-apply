@@ -282,7 +282,7 @@ if before != after:
 header = (
     '# generated — do not edit\n'
     f'# version: {version} · rules: mihomo-apply@{version}\n'
-    '# annotated source: {{SECRET_m7bwenyy}}/mihomo-template → templates/mihomo.yaml\n'
+    '# annotated source: CauriumX/mihomo-template → templates/mihomo.yaml\n'
 )
 open(path, 'w', encoding='utf-8', newline='\n').write(header + clean)
 
