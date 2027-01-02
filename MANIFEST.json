@@ -1,6 +1,6 @@
 {
-  "version": "v0.1.25",
-  "publishedAt": "2026-12-31T18:45:08.434579+00:00",
+  "version": "v0.1.26",
+  "publishedAt": "2027-01-02T02:38:46.412393+00:00",
   "artifacts": {
     "Crypto.mrs": {
       "sha256": "a52af40621553c9edd5c6fb95632cd3ee59274f585cfb0249141fbc22c19f2be",
@@ -139,16 +139,16 @@
       "bytes": 524
     },
     "mihomo-chain.yaml": {
-      "sha256": "03cfa1e3de428ff0fb3d8463fd24fa56e7c8f760305da38f867e26a8167bc07e",
-      "bytes": 22974
+      "sha256": "e082a19127d0eb201916c1da127d7f10bccc138c13a718ad4a1e89db67479ac7",
+      "bytes": 26159
     },
     "mihomo.yaml": {
-      "sha256": "b4e94f86b05ea4e3da326d1a722dfd243f7e05d90840e351859461c624660407",
-      "bytes": 20879
+      "sha256": "488626528d4c187cce7ac9c5cade533c2a599f336c30b23d5952ab1f77706c3b",
+      "bytes": 20944
     },
     "shadowrocket.ini": {
-      "sha256": "09255514472139c7d2d1b5166d7521540dcd8b2349773d94c5290dda11319817",
-      "bytes": 9114
+      "sha256": "3b8060291f4394e21897b5f43dfa57b00ed70a84f71f3133c62d93777c4d4f91",
+      "bytes": 9400
     },
     "singbox/Crypto.srs": {
       "sha256": "30f95150e585945aa7132d07393f4bc9d830716e265aba31294b2f0c194cd837",
@@ -263,7 +263,7 @@
       "bytes": 273
     },
     "singbox.ini": {
-      "sha256": "af2ef179c1dceea71948e55be70cd783d4f7630f772257a6ffb0acb1c675ea7f",
+      "sha256": "80d18ebb403dd72d3b8c5d9842c35ff8ae6c2df382b722001055fe13aa85f7c6",
       "bytes": 9183
     },
     "site/AD-Site.mrs": {

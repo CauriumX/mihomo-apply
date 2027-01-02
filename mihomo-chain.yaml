@@ -1,4 +1,11 @@
-# version: v0.1.25
+# ============================================================================
+# ⚠️ 生成产物 —— 不要直接编辑本文件。
+#    源片段：templates/shared/（两版共用）+ templates/profiles/（单版差异）
+#    修改片段后重新生成：node tools/build-templates.mjs
+#    CI 会重新拼装并用 git diff 拦下未重新生成的手改产物。
+# ============================================================================
+
+# version: v0.1.26
 # CastTunnel 兼容版。动态组由本地 CastTunnel.js 填充，未执行脚本时拒绝连接。
 # MiSub / meta=true 配合本地 CastTunnel.js。未配置时 SakuraiTunnel 拒绝连接。
 # 家宽副本仅作出口，测速与负载均衡仅作前置。客户端脚本按型号排序。
@@ -12,6 +19,7 @@ log-level: error
 ipv6: false
 find-process-mode: strict
 external-controller: 127.0.0.1:9090
+external-controller-secret: "REPLACE_WITH_STRONG_SECRET"
 profile:
   store-selected: true
   store-fake-ip: true
@@ -50,10 +58,26 @@ ntp:
 dns:
   enable: true
   prefer-h3: false
-  listen: 0.0.0.0:5350
+  listen: 127.0.0.1:5350
   ipv6: false
   enhanced-mode: fake-ip
   fake-ip-range: "198.18.0.1/16"
+  # fake-ip-filter-mode 取值（mihomo constant/dns.go FilterModeMapping）：
+  #   blacklist（默认）— 列表是「跳过 fake-ip 的黑名单」
+  #   whitelist        — 列表是白名单
+  #   rule             — 列表按规则集处理，支持 MATCH 兜底
+  #                      ⚠️ 仅 mihomo >= v1.19.19 支持
+  #
+  # 本模板用 blacklist（兼容性优先）：
+  #   v1.19.18 及更早的 FilterModeMapping 只有 blacklist / whitelist 两个值，
+  #   写 rule 会直接报 `invalid mode` 导致配置加载失败。FilterRule 在
+  #   v1.19.19 才引入（v1.19.18 无，v1.19.19 有）。
+  #
+  #   blacklist 语义：列表内域名走 real-ip，其余走 fake-ip。
+  #   下方 28 条 real-ip 规则效果不变；末尾的 MATCH 兜底条已删除
+  #   —— blacklist 模式下它无效且会误导读者。
+  #
+  #   若确认所有客户端 >= v1.19.19，可改回 rule 并恢复 MATCH,fake-ip 兜底。
   fake-ip-filter-mode: rule
   fake-ip-filter:
     - "DOMAIN-SUFFIX,lan,real-ip"
@@ -150,7 +174,7 @@ tun:
     - "192.168.0.0/16"
     - "fc00::/7"
     - "fe80::/10"
-    - "94.140.14.247/32"
+    - "{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}/32"
 
 proxies: []
 
@@ -414,7 +438,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/AD-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/AD-Site.mrs"
     path: ./ruleset/AD-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -423,7 +447,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Adobe-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Adobe-Site.mrs"
     path: ./ruleset/Adobe-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -432,16 +456,17 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/AI-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/AI-Site.mrs"
     path: ./ruleset/AI-Site.mrs
     proxy: DIRECT
     interval: 86400
 
+  # --- 新增类目（Sakura 源，2026-11 接入）---
   IntlAcademic-Site:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/IntlAcademic-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/IntlAcademic-Site.mrs"
     path: ./ruleset/IntlAcademic-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -450,7 +475,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Apple-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Apple-Site.mrs"
     path: ./ruleset/Apple-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -459,7 +484,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Bahamut-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Bahamut-Site.mrs"
     path: ./ruleset/Bahamut-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -468,7 +493,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Bilibili-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Bilibili-Site.mrs"
     path: ./ruleset/Bilibili-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -477,7 +502,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/China-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/China-Site.mrs"
     path: ./ruleset/China-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -486,7 +511,11 @@ rule-providers:
     type: http
     behavior: ipcidr
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/geoip/China-IP.mrs"
+    # 方案 C：IP 类极少变更 → 镜像到自己仓库，不依赖服务商存活
+    # 部署镜像后把 CauriumX/mihomo-apply 换成你的用户名/仓库
+    # 未镜像前可临时改回直连：
+    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/China-IP.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/geoip/China-IP.mrs"
     path: ./ruleset/China-IP.mrs
     proxy: DIRECT
     interval: 86400
@@ -495,7 +524,13 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/Crypto.mrs"
+    # 上游的 Crypto 混入完整 PayPal 规则集（205/417 条，占 49%），
+    # 已用 build-rules.sh 做集合差剔除。
+    #
+    # 5 条 DOMAIN-KEYWORD（binance / binancezh / huobi / okx-dns / saasexch）
+    # 无法放进 mrs —— 该格式只支持 exact 与 suffix。它们内联在 rules: 段，
+    # 见「Crypto keyword」那几行。
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/Crypto.mrs"
     path: ./ruleset/Crypto.mrs
     proxy: DIRECT
     interval: 86400
@@ -504,7 +539,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Discord-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Discord-Site.mrs"
     path: ./ruleset/Discord-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -513,7 +548,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Disney-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Disney-Site.mrs"
     path: ./ruleset/Disney-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -522,7 +557,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Google-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Google-Site.mrs"
     path: ./ruleset/Google-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -531,7 +566,11 @@ rule-providers:
     type: http
     behavior: ipcidr
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/geoip/Local-IP.mrs"
+    # 方案 C：IP 类极少变更 → 镜像到自己仓库，不依赖服务商存活
+    # 部署镜像后把 CauriumX/mihomo-apply 换成你的用户名/仓库
+    # 未镜像前可临时改回直连：
+    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Local-IP.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/geoip/Local-IP.mrs"
     path: ./ruleset/Local-IP.mrs
     proxy: DIRECT
     interval: 86400
@@ -540,7 +579,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Meta-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Meta-Site.mrs"
     path: ./ruleset/Meta-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -549,7 +588,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Microsoft-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Microsoft-Site.mrs"
     path: ./ruleset/Microsoft-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -558,7 +597,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Netflix-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Netflix-Site.mrs"
     path: ./ruleset/Netflix-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -567,7 +606,12 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/PayPal.mrs"
+    # 上游 PayPal 规则集经 filters/paypal.yaml 分离：官方域名走本 provider，
+    # 钓鱼域名内联为 REJECT（见 rules: 段的 PayPal 钓鱼部分）。
+    #
+    # 9 条 DOMAIN-KEYWORD（paypal / pypl / venmo / xoom 等）无法放进 mrs，
+    # 内联在 rules: 段，见「PayPal keyword」那几行。
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/PayPal.mrs"
     path: ./ruleset/PayPal.mrs
     proxy: DIRECT
     interval: 86400
@@ -576,7 +620,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Pixiv-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Pixiv-Site.mrs"
     path: ./ruleset/Pixiv-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -585,7 +629,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/PlayStation-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/PlayStation-Site.mrs"
     path: ./ruleset/PlayStation-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -594,7 +638,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Reddit-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Reddit-Site.mrs"
     path: ./ruleset/Reddit-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -603,7 +647,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Spotify-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Spotify-Site.mrs"
     path: ./ruleset/Spotify-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -612,7 +656,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Steam-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Steam-Site.mrs"
     path: ./ruleset/Steam-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -621,7 +665,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Telegram-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Telegram-Site.mrs"
     path: ./ruleset/Telegram-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -630,7 +674,11 @@ rule-providers:
     type: http
     behavior: ipcidr
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/geoip/Telegram-IP.mrs"
+    # 方案 C：IP 类极少变更 → 镜像到自己仓库，不依赖服务商存活
+    # 部署镜像后把 CauriumX/mihomo-apply 换成你的用户名/仓库
+    # 未镜像前可临时改回直连：
+    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Telegram-IP.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/geoip/Telegram-IP.mrs"
     path: ./ruleset/Telegram-IP.mrs
     proxy: DIRECT
     interval: 86400
@@ -639,7 +687,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Twitch-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Twitch-Site.mrs"
     path: ./ruleset/Twitch-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -648,16 +696,17 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Twitter-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Twitter-Site.mrs"
     path: ./ruleset/Twitter-Site.mrs
     proxy: DIRECT
     interval: 86400
 
+  # --- 新增类目（Sakura 源，2026-12 接入）---
   Porn-Site:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.25/site/Porn-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.26/site/Porn-Site.mrs"
     path: ./ruleset/Porn-Site.mrs
     proxy: DIRECT
     interval: 86400
