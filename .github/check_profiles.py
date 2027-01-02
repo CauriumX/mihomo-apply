@@ -39,7 +39,13 @@ for ini_path in ('singbox.ini', 'shadowrocket.ini'):
         line = line.strip()
         if not line.startswith('ruleset='):
             continue
-        url = line.split('=', 1)[1]
+        # ruleset=<name>,<url> 格式，取最后一段作为 url
+        parts = line.split('=', 1)[1].split(',')
+        name = parts[0]
+        url = parts[-1] if len(parts) > 1 else ''
+        # 内置规则集（如 []FINAL、[]DIRECT、[]REJECT 等）不需要版本钉定
+        if url.startswith('[]'):
+            continue
         if f'mihomo-apply@{version}/' not in url:
             bad.append((line, url))
     if bad:
