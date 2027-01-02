@@ -5,13 +5,8 @@
 #    CI 会重新拼装并用 git diff 拦下未重新生成的手改产物。
 # ============================================================================
 
-# version: v0.1.30
-# 通用链式版（chain-gen）。全量线路机 → CastTunnel 家宽落地。
-# MiSub 来源分工（节点名约定，渲染时按名过滤）：
-#   线路机 = 节点名不含 [HOME]，填充前置组（🚀 手动前端 / ♾️Auto Select / ⚖Load Balance）
-#   家宽   = 节点名含 [HOME]，经 MiSub 链式克隆填充 🏠CastTunnel 落地组
-# 无需本地拓展脚本：MiSub 依据 x-misub-chain-proxy 自动生成 dialer-proxy 链式副本。
-# 流量路径：客户端 → 前置组选中的线路机 → 落地组选中的家宽 → 目标。
+# version: v0.1.31
+# 全链式生成版（chain-gen）。设计说明见 docs/CHAIN-GEN.md 与 CHANGELOG.md。
 port: 7890
 socks-port: 7891
 mixed-port: 7892
@@ -178,58 +173,21 @@ tun:
     - "fc00::/7"
     - "fe80::/10"
     - "0.0.0.0/32"
-# ============================================================================
-# 节点占位 —— MiSub 渲染时注入（include-all-proxies 展开为显式列名）
-# ============================================================================
 proxies: []
 
-# ============================================================================
-# 节点组 —— 组名与 rules / dns 中引用的名称逐字一致
-#
-# 填充机制（MiSub 渲染，无需本地脚本）：
-#   select + include-all-proxies: true → MiSub 按 filter/exclude-filter
-#   展开为当前订阅实际拥有的节点名（mihomo 不再按字节序重排，顺序可控）。
-#   url-test / load-balance 不展开，保留 include-all-proxies 由内核运行时
-#   展开，exclude-filter 同时排除 [HOME] 家宽与 ⛓ 链式副本。
-#
-# 来源分工（节点名约定）：
-#   线路机 = 名不含 [HOME] → 前置组（手动前端 / Auto / Load Balance）
-#   家宽   = 名含 [HOME]   → MiSub 链式克隆进 🏠CastTunnel（见 chain-declare.yaml）
-# ============================================================================
 proxy-groups:
-# ── 主入口（保留 chain 版结构，默认走全链式家宽落地）──
 - name: 🌏️Main Proxy
   type: select
   proxies:
-  - ✋Manual Select
   - ♾️Auto Select
   - ⚖Load Balance
-  - 🏠CastTunnel
   - DIRECT
-  - REJECT
-
-- name: ✋Manual Select
-  type: select
-  proxies:
-  - 🏠CastTunnel
-  - ♾️Auto Select
-  - ⚖Load Balance
-
-# ── 前置选择：全量线路机（MiSub 主来源填充，HOME 排除）──
-# ⛓ 链式副本的 dialer 指向本组：在此选择流量经哪条线路机前置。
-- name: 🚀 手动前端
-  type: select
-  include-all-proxies: true
-  exclude-filter: "\\[HOME\\]"
-  proxies:
-  - ♾️Auto Select
-  - ⚖Load Balance
   - REJECT
 
 - name: ♾️Auto Select
   type: url-test
   include-all-proxies: true
-  exclude-filter: "\\[HOME\\]|^⛓ "
+  filter: "^⛓ .*\\[HOME\\]"
   url: https://cp.cloudflare.com
   interval: 180
   lazy: true
@@ -239,74 +197,70 @@ proxy-groups:
 - name: ⚖Load Balance
   type: load-balance
   include-all-proxies: true
-  exclude-filter: "\\[HOME\\]|^⛓ "
+  filter: "^⛓ .*\\[HOME\\]"
   url: https://cp.cloudflare.com
   interval: 180
   lazy: true
   strategy: consistent-hashing
   proxies: [REJECT]
 
-# ── 落地组：CastTunnel 家宽（MiSub 按 landing-filter 克隆 [HOME] 节点填充，
-#    每个 ⛓ 副本 dialer → 🚀 手动前端；无 [HOME] 节点时保留 REJECT 兜底）──
-- name: 🏠CastTunnel
-  type: select
+- name: 🛫 前置线路
+  type: url-test
+  include-all-proxies: true
+  exclude-filter: "\\[HOME\\]|^⛓ "
+  url: https://cp.cloudflare.com
+  interval: 180
+  lazy: true
+  tolerance: 80
+  hidden: true
   proxies: [REJECT]
 
-# ── 服务组（与 chain 版一致，去掉 SakuraiTunnel 中转层）──
 - name: 🇨🇳China Services
   type: select
   proxies:
   - DIRECT
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - REJECT
 - name: 🍎Apple
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 🔍Google
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 💻Microsoft
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 🤖AI
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 📖IntlAcademic
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 💡Adobe
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 🌸Bahamut
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 📺Bilibili
@@ -314,121 +268,107 @@ proxy-groups:
   proxies:
   - DIRECT
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - REJECT
 - name: 🧲 BT/PT
   type: select
+  include-all-proxies: true
+  exclude-filter: "^⛓ "
   proxies:
   - REJECT
-  - 🏠CastTunnel
 - name: 💰Crypto
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 🎙️Discord
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 🎥Disney
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 📁 Downloads
   type: select
+  include-all-proxies: true
+  exclude-filter: "^⛓ "
   proxies:
   - REJECT
-  - 🏠CastTunnel
 - name: 🪢Meta
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 🎥Netflix
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 💳PayPal
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 🎨Pixiv
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 🎮PlayStation
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: ⚠R18
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 💬Reddit
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 🎵Spotify
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 🎮Steam
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: ✈️Telegram
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 📺Twitch
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 - name: 💬Twitter
   type: select
   proxies:
   - 🌏️Main Proxy
-  - 🏠CastTunnel
   - DIRECT
   - REJECT
 rule-providers:
@@ -436,7 +376,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/AD-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/AD-Site.mrs"
     path: ./ruleset/AD-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -445,7 +385,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Adobe-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Adobe-Site.mrs"
     path: ./ruleset/Adobe-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -454,7 +394,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/AI-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/AI-Site.mrs"
     path: ./ruleset/AI-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -464,7 +404,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/IntlAcademic-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/IntlAcademic-Site.mrs"
     path: ./ruleset/IntlAcademic-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -473,7 +413,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Apple-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Apple-Site.mrs"
     path: ./ruleset/Apple-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -482,7 +422,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Bahamut-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Bahamut-Site.mrs"
     path: ./ruleset/Bahamut-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -491,7 +431,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Bilibili-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Bilibili-Site.mrs"
     path: ./ruleset/Bilibili-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -500,7 +440,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/China-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/China-Site.mrs"
     path: ./ruleset/China-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -512,8 +452,8 @@ rule-providers:
     # 方案 C：IP 类极少变更 → 镜像到自己仓库，不依赖服务商存活
     # 部署镜像后把 CauriumX/mihomo-apply 换成你的用户名/仓库
     # 未镜像前可临时改回直连：
-    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/China-IP.mrs"
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/geoip/China-IP.mrs"
+    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/China-IP.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/geoip/China-IP.mrs"
     path: ./ruleset/China-IP.mrs
     proxy: DIRECT
     interval: 86400
@@ -528,7 +468,7 @@ rule-providers:
     # 5 条 DOMAIN-KEYWORD（binance / binancezh / huobi / okx-dns / saasexch）
     # 无法放进 mrs —— 该格式只支持 exact 与 suffix。它们内联在 rules: 段，
     # 见「Crypto keyword」那几行。
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/Crypto.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/Crypto.mrs"
     path: ./ruleset/Crypto.mrs
     proxy: DIRECT
     interval: 86400
@@ -537,7 +477,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Discord-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Discord-Site.mrs"
     path: ./ruleset/Discord-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -546,7 +486,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Disney-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Disney-Site.mrs"
     path: ./ruleset/Disney-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -555,7 +495,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Google-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Google-Site.mrs"
     path: ./ruleset/Google-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -567,8 +507,8 @@ rule-providers:
     # 方案 C：IP 类极少变更 → 镜像到自己仓库，不依赖服务商存活
     # 部署镜像后把 CauriumX/mihomo-apply 换成你的用户名/仓库
     # 未镜像前可临时改回直连：
-    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Local-IP.mrs"
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/geoip/Local-IP.mrs"
+    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Local-IP.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/geoip/Local-IP.mrs"
     path: ./ruleset/Local-IP.mrs
     proxy: DIRECT
     interval: 86400
@@ -577,7 +517,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Meta-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Meta-Site.mrs"
     path: ./ruleset/Meta-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -586,7 +526,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Microsoft-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Microsoft-Site.mrs"
     path: ./ruleset/Microsoft-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -595,7 +535,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Netflix-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Netflix-Site.mrs"
     path: ./ruleset/Netflix-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -609,7 +549,7 @@ rule-providers:
     #
     # 9 条 DOMAIN-KEYWORD（paypal / pypl / venmo / xoom 等）无法放进 mrs，
     # 内联在 rules: 段，见「PayPal keyword」那几行。
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/PayPal.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/PayPal.mrs"
     path: ./ruleset/PayPal.mrs
     proxy: DIRECT
     interval: 86400
@@ -618,7 +558,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Pixiv-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Pixiv-Site.mrs"
     path: ./ruleset/Pixiv-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -627,7 +567,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/PlayStation-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/PlayStation-Site.mrs"
     path: ./ruleset/PlayStation-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -636,7 +576,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Reddit-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Reddit-Site.mrs"
     path: ./ruleset/Reddit-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -645,7 +585,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Spotify-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Spotify-Site.mrs"
     path: ./ruleset/Spotify-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -654,7 +594,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Steam-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Steam-Site.mrs"
     path: ./ruleset/Steam-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -663,7 +603,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Telegram-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Telegram-Site.mrs"
     path: ./ruleset/Telegram-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -675,8 +615,8 @@ rule-providers:
     # 方案 C：IP 类极少变更 → 镜像到自己仓库，不依赖服务商存活
     # 部署镜像后把 CauriumX/mihomo-apply 换成你的用户名/仓库
     # 未镜像前可临时改回直连：
-    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Telegram-IP.mrs"
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/geoip/Telegram-IP.mrs"
+    #   url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Telegram-IP.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/geoip/Telegram-IP.mrs"
     path: ./ruleset/Telegram-IP.mrs
     proxy: DIRECT
     interval: 86400
@@ -685,7 +625,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Twitch-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Twitch-Site.mrs"
     path: ./ruleset/Twitch-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -694,7 +634,7 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Twitter-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Twitter-Site.mrs"
     path: ./ruleset/Twitter-Site.mrs
     proxy: DIRECT
     interval: 86400
@@ -704,13 +644,12 @@ rule-providers:
     type: http
     behavior: domain
     format: mrs
-    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.30/site/Porn-Site.mrs"
+    url: "https://cdn.jsdelivr.net/gh/CauriumX/mihomo-apply@v0.1.31/site/Porn-Site.mrs"
     path: ./ruleset/Porn-Site.mrs
     proxy: DIRECT
     interval: 86400
 
 rules:
-  # 仅匹配内核能识别的本机进程，无法覆盖所有 BT/PT 流量。
   - "PROCESS-NAME,qbittorrent,🧲 BT/PT"
   - "PROCESS-NAME,qBittorrent,🧲 BT/PT"
   - "PROCESS-NAME,qbittorrent.exe,🧲 BT/PT"
@@ -749,7 +688,6 @@ rules:
   - "DOMAIN,mtalk.google.com,🔍Google"
   - "DOMAIN,local.adguard.org,DIRECT"
   - "DOMAIN,injections.adguard.org,DIRECT"
-  # 按服务域名分流，包含网页与同步。OneDrive 使用 Microsoft 规则。
   - "DOMAIN-SUFFIX,mega.nz,📁 Downloads"
   - "DOMAIN-SUFFIX,mega.co.nz,📁 Downloads"
   - "DOMAIN-SUFFIX,mega.io,📁 Downloads"
@@ -776,7 +714,6 @@ rules:
   - "DOMAIN-SUFFIX,drive.googleapis.com,📁 Downloads"
   - "DOMAIN-SUFFIX,drivecontent.googleapis.com,📁 Downloads"
   - "DOMAIN-SUFFIX,googledrive.com,📁 Downloads"
-  # 播放分发白名单：这些 hoster 主域被上游 AD 库误收录，先于 AD REJECT 放行
   - "DOMAIN-SUFFIX,streamtape.com,⚠R18"
   - "DOMAIN-SUFFIX,streamta.pe,⚠R18"
   - "DOMAIN-SUFFIX,streamtape.to,⚠R18"
@@ -784,7 +721,6 @@ rules:
   - "DOMAIN-SUFFIX,voe-network.net,⚠R18"
   - "DOMAIN,vtbe.to,⚠R18"
   - "DOMAIN,vtbe.cn,⚠R18"
-  # Meta AI（Muse）每用户 VM：UUID 子域，内联后缀规则保证走 🤖AI
   - "DOMAIN-SUFFIX,metaaivm.com,🤖AI"
   - "RULE-SET,AD-Site,REJECT"
   - "RULE-SET,AI-Site,🤖AI"
@@ -853,15 +789,8 @@ rules:
   - "RULE-SET,China-IP,🇨🇳China Services"
   - "MATCH,🌏️Main Proxy"
 
-# ============================================================================
-# MiSub 链式代理声明（渲染时被消费，不会出现在订阅产物中）
-# entry-group=前置组(线路机) / landing-group=落地组(家宽) / clone-prefix=副本名前缀
-# landing-filter=只克隆节点名匹配该正则的节点（反引号分隔多个正则，可省略=克隆全部）；
-#   无匹配节点时不生成链式副本，落地组保留模板内的 REJECT 兜底。
-# MiSub 克隆逻辑：为每个 [HOME] 家宽节点生成 ⛓ 副本，副本 dialer → 🚀 手动前端。
-# ============================================================================
 x-misub-chain-proxy:
-  entry-group: 🚀 手动前端
-  landing-group: 🏠CastTunnel
+  entry-group: 🛫 前置线路
+  landing-group: 🌏️Main Proxy
   clone-prefix: "⛓ "
-  landing-filter: "\\[HOME\\]"
+  landing-append: true
