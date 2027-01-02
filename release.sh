@@ -204,6 +204,13 @@ if n2:
     rendered = rendered.replace('{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}', tun_exclude)
     print(f'  替换 {n2} 处 {{{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}}} → {tun_exclude}')
 
+# 替换注解来源占位符（模板仓库地址）
+template_repo = __import__('os').environ.get('TEMPLATE_REPO', 'CauriumX/mihomo-template')
+n3 = src.count('{{SECRET_m7bwenyy}}')
+if n3:
+    rendered = rendered.replace('{{SECRET_m7bwenyy}}', template_repo)
+    print(f'  替换 {n3} 处 {{{{SECRET_m7bwenyy}}}} → {template_repo}')
+
 # 渲染后不应残留任何占位符
 leftover = re.findall(r'\{\{[A-Z_]+\}\}', rendered)
 if leftover:
