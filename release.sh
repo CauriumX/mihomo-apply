@@ -421,7 +421,36 @@ fi
 # ---------------------------------------------------------------------------
 log "校验渲染结果"
 
-sed "s/{{RULES_VERSION}}/$VERSION/g" "$TEMPLATE_DIR/templates/mihomo-chain.yaml" > mihomo-chain.yaml
+# mihomo-chain.yaml 与 mihomo.yaml 走同一套占位符渲染（RULES_VERSION + TUN_ROUTE_EXCLUDE_PUBLIC_IP）
+python3 - "$TEMPLATE_DIR/templates/mihomo-chain.yaml" "mihomo-chain.yaml" "$VERSION" <<'PYC'
+import re, sys, os
+
+src_path, out_path, version = sys.argv[1:4]
+src = open(src_path, encoding='utf-8').read()
+
+n = src.count('{{RULES_VERSION}}')
+rendered = src.replace('{{RULES_VERSION}}', version)
+if n:
+    print(f'  替换 {n} 处 {{{{RULES_VERSION}}}} → {version}')
+
+tun_exclude = os.environ.get('TUN_ROUTE_EXCLUDE_PUBLIC_IP', '0.0.0.0')
+n2 = src.count('{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}')
+if n2:
+    rendered = rendered.replace('{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}', tun_exclude)
+    print(f'  替换 {n2} 处 {{{{TUN_ROUTE_EXCLUDE_PUBLIC_IP}}}} → {tun_exclude}')
+
+template_repo = os.environ.get('TEMPLATE_REPO', 'CauriumX/mihomo-template')
+n3 = rendered.count('{{SECRET_m7bwenyy}}')
+if n3:
+    rendered = rendered.replace('{{SECRET_m7bwenyy}}', template_repo)
+    print(f'  替换 {n3} 处 {{{{SECRET_m7bwenyy}}}} → {template_repo}')
+
+leftover = re.findall(r'\{\{[^}]+\}\}', rendered)
+if leftover:
+    sys.exit(f'渲染后仍有未替换的占位符: {set(leftover)}')
+
+open(out_path, 'w', encoding='utf-8', newline='\n').write(rendered)
+PYC
 python3 .github/check_profiles.py "$VERSION"
 
 python3 - "mihomo.yaml" "$VERSION" <<'PY'
